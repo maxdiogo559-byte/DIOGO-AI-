@@ -184,22 +184,37 @@ class MainActivity : ComponentActivity() {
 }
 
 private fun requestAnswer(endpoint: String, key: String, model: String, system: String, history: List<ChatMessage>): String {
-    if (endpoint.isBlank() || key.isBlank()) return "Abra as configurações e informe a URL da API e sua chave."
+    val cleanEndpoint = endpoint.trim().removeSuffix("/")
+    val cleanKey = key.trim()
+    val cleanModel = model.trim()
+    if (cleanEndpoint.isBlank() || cleanKey.isBlank()) return "Abra as configurações e informe a URL da API e sua chave."
+    if (!cleanEndpoint.startsWith("https://")) return "ERRO: A URL da API precisa começar com https://"
     return try {
-        val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+        val conn = (URL(cleanEndpoint).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"; connectTimeout = 20000; readTimeout = 60000; doOutput = true
             setRequestProperty("Content-Type", "application/json")
-            setRequestProperty("Authorization", "Bearer $key")
+            setRequestProperty("Authorization", "Bearer $cleanKey")
         }
         val arr = org.json.JSONArray()
         arr.put(JSONObject().put("role", "system").put("content", system))
         history.forEach { arr.put(JSONObject().put("role", if (it.fromUser) "user" else "assistant").put("content", it.text)) }
-        val body = JSONObject().put("model", model).put("messages", arr).toString()
+        val body = JSONObject().put("model", cleanModel).put("messages", arr).toString()
         conn.outputStream.use { it.write(body.toByteArray(StandardCharsets.UTF_8)) }
-        val stream = if (conn.responseCode in 200..299) conn.inputStream else conn.errorStream
-        val response = stream.bufferedReader().use { it.readText() }
-        if (conn.responseCode !in 200..299) "Erro da API (${conn.responseCode}): $response"
-        else JSONObject(response).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content")
+        val code = conn.responseCode
+        val response = (if (code in 200..299) conn.inputStream else conn.errorStream)
+            ?.bufferedReader()?.use { it.readText() }.orEmpty()
+        if (code !in 200..299) {
+            val detail = try {
+                val error = JSONObject(response).optJSONObject("error")
+                error?.optString("message")?.takeIf { it.isNotBlank() }
+                    ?: error?.optString("code")?.takeIf { it.isNotBlank() }
+                    ?: response.takeIf { it.isNotBlank() }
+            } catch (_: Exception) { response.takeIf { it.isNotBlank() } }
+            "Erro da API ($code) em $cleanEndpoint. " +
+                (detail ?: "O servidor não enviou detalhes. Confira se a URL está exatamente https://api.openai.com/v1/chat/completions e se a chave/modelo pertencem a um projeto com acesso à API.")
+        } else {
+            JSONObject(response).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content")
+        }
     } catch (e: Exception) { "Falha ao conectar: ${e.localizedMessage}" }
 }
 
