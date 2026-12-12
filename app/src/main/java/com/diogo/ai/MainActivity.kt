@@ -1,6 +1,13 @@
 package com.diogo.ai
 
 import android.content.Intent
+import android.net.Uri
+import android.provider.OpenableColumns
+import android.graphics.BitmapFactory
+import android.util.Base64
+import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.text.PDFTextStripper
 import android.os.Bundle
 import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
@@ -8,6 +15,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -31,17 +40,20 @@ import java.nio.charset.StandardCharsets
 import org.json.JSONObject
 import java.util.Locale
 
-data class ChatMessage(val text: String, val fromUser: Boolean)
+data class ChatMessage(val text: String, val fromUser: Boolean, val imageBase64: String? = null)
 
 class MainActivity : ComponentActivity() {
     private var tts: TextToSpeech? = null
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        PDFBoxResourceLoader.init(applicationContext)
         tts = TextToSpeech(this) { tts?.language = Locale("pt", "BR") }
         val prefs = getSharedPreferences("diogo", MODE_PRIVATE)
         setContent {
             var endpoint by remember { mutableStateOf(prefs.getString("endpoint", "https://api.openai.com/v1/chat/completions") ?: "") }
             var apiKey by remember { mutableStateOf(prefs.getString("key", "") ?: "") }
+            var imageEndpoint by remember { mutableStateOf(prefs.getString("image_endpoint", "https://api.openai.com/v1/images/generations") ?: "") }
+            var imageModel by remember { mutableStateOf(prefs.getString("image_model", "gpt-image-1") ?: "") }
             var model by remember { mutableStateOf(prefs.getString("model", "gpt-4o-mini") ?: "") }
             var systemPrompt by remember { mutableStateOf(prefs.getString("prompt", "Você é a DIOGO AI, uma assistente útil e direta. Responda em português.") ?: "") }
             var showSettings by remember { mutableStateOf(false) }
@@ -49,6 +61,21 @@ class MainActivity : ComponentActivity() {
             var busy by remember { mutableStateOf(false) }
             val messages = remember { mutableStateListOf<ChatMessage>() }
             val scope = rememberCoroutineScope()
+            val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+                if (uri != null) {
+                    busy = true
+                    scope.launch {
+                        val content = withContext(Dispatchers.IO) { readDocument(uri) }
+                        if (content.startsWith("ERRO:")) messages.add(ChatMessage(content, false))
+                        else {
+                            messages.add(ChatMessage("Leia e analise este arquivo:\\n\\n" + content, true))
+                            val answer = withContext(Dispatchers.IO) { requestAnswer(endpoint, apiKey, model, systemPrompt, messages.toList()) }
+                            messages.add(ChatMessage(answer, false))
+                        }
+                        busy = false
+                    }
+                }
+            }
             val speech = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
                 val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
                 if (!spoken.isNullOrBlank()) input = (input + " " + spoken).trim()
@@ -68,10 +95,12 @@ class MainActivity : ComponentActivity() {
                             Text("CONFIGURAÇÕES", color = Color(0xFF52D6FF))
                             OutlinedTextField(endpoint, { endpoint = it }, label = { Text("URL da API") }, modifier = Modifier.fillMaxWidth())
                             OutlinedTextField(apiKey, { apiKey = it }, label = { Text("Chave API") }, modifier = Modifier.fillMaxWidth())
+                            OutlinedTextField(imageEndpoint, { imageEndpoint = it }, label = { Text("URL da API de imagens") }, modifier = Modifier.fillMaxWidth())
+                            OutlinedTextField(imageModel, { imageModel = it }, label = { Text("Modelo de imagens") }, modifier = Modifier.fillMaxWidth())
                             OutlinedTextField(model, { model = it }, label = { Text("Modelo") }, modifier = Modifier.fillMaxWidth())
                             OutlinedTextField(systemPrompt, { systemPrompt = it }, label = { Text("Instruções da IA") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
                             Button(onClick = {
-                                prefs.edit().putString("endpoint", endpoint).putString("key", apiKey).putString("model", model).putString("prompt", systemPrompt).apply()
+                                prefs.edit().putString("endpoint", endpoint).putString("key", apiKey).putString("model", model).putString("prompt", systemPrompt).putString("image_endpoint", imageEndpoint).putString("image_model", imageModel).apply()
                                 showSettings = false
                             }) { Text("Salvar configurações") }
                             TextButton(onClick = { showSettings = false }) { Text("Voltar ao chat") }
@@ -91,6 +120,11 @@ class MainActivity : ComponentActivity() {
                                             Column(Modifier.widthIn(max = 300.dp).padding(12.dp)) {
                                                 Text(if (msg.fromUser) "VOCÊ" else "DIOGO AI", color = Color(0xFF52D6FF), style = MaterialTheme.typography.labelSmall)
                                                 Text(msg.text, color = Color.White)
+                                                msg.imageBase64?.let { encoded ->
+                                                    val bytes = remember(encoded) { Base64.decode(encoded, Base64.DEFAULT) }
+                                                    val bitmap = remember(encoded) { BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }
+                                                    bitmap?.let { Image(it, contentDescription = "Imagem gerada", modifier = Modifier.fillMaxWidth().heightIn(max = 300.dp)) }
+                                                }
                                                 if (!msg.fromUser) TextButton(onClick = { tts?.speak(msg.text, TextToSpeech.QUEUE_FLUSH, null, "reply") }) { Text("Ouvir resposta") }
                                             }
                                         }
@@ -106,7 +140,16 @@ class MainActivity : ComponentActivity() {
                                     }
                                     runCatching { speech.launch(intent) }
                                 }) { Icon(Icons.Default.Mic, "Falar", tint = Color(0xFF52D6FF)) }
-                                OutlinedTextField(input, { input = it }, modifier = Modifier.weight(1f), placeholder = { Text("Digite sua mensagem...") }, maxLines = 4)
+                                IconButton(enabled = !busy, onClick = { filePicker.launch(arrayOf("application/pdf", "text/plain")) }) { Icon(Icons.Default.AttachFile, "Ler PDF ou TXT", tint = Color(0xFF52D6FF)) }
+                                OutlinedTextField(input, { input = it }, modifier = Modifier.weight(1f), placeholder = { Text("Mensagem ou descrição da imagem...") }, maxLines = 4)
+                                IconButton(enabled = !busy && input.isNotBlank(), onClick = {
+                                    val prompt = input.trim(); input = ""; messages.add(ChatMessage("Gerar imagem: " + prompt, true)); busy = true
+                                    scope.launch {
+                                        val result = withContext(Dispatchers.IO) { generateImage(imageEndpoint, apiKey, imageModel, prompt) }
+                                        if (result.startsWith("ERRO:")) messages.add(ChatMessage(result, false)) else messages.add(ChatMessage("Imagem gerada.", false, result))
+                                        busy = false
+                                    }
+                                }) { Icon(Icons.Default.Image, "Gerar imagem", tint = Color(0xFF52D6FF)) }
                                 IconButton(enabled = !busy && input.isNotBlank(), onClick = {
                                     val question = input.trim()
                                     input = ""
@@ -124,6 +167,18 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+    private fun readDocument(uri: Uri): String {
+        return try {
+            val name = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else "" } ?: ""
+            val mime = contentResolver.getType(uri) ?: ""
+            val stream = contentResolver.openInputStream(uri) ?: return "ERRO: Não consegui abrir o arquivo."
+            stream.use {
+                if (mime == "application/pdf" || name.endsWith(".pdf", true)) PDDocument.load(it).use { pdf -> PDFTextStripper().getText(pdf).take(25000) }
+                else if (mime.startsWith("text/") || name.endsWith(".txt", true)) it.bufferedReader().use { reader -> reader.readText().take(25000) }
+                else "ERRO: Formato não suportado. Escolha PDF ou TXT."
+            }
+        } catch (e: Exception) { "ERRO: Falha ao ler arquivo: " + e.localizedMessage }
     }
     override fun onDestroy() { tts?.shutdown(); super.onDestroy() }
 }
@@ -146,4 +201,20 @@ private fun requestAnswer(endpoint: String, key: String, model: String, system: 
         if (conn.responseCode !in 200..299) "Erro da API (${conn.responseCode}): $response"
         else JSONObject(response).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content")
     } catch (e: Exception) { "Falha ao conectar: ${e.localizedMessage}" }
+}
+
+private fun generateImage(endpoint: String, key: String, model: String, prompt: String): String {
+    if (endpoint.isBlank() || key.isBlank()) return "ERRO: Configure a chave e a URL da API de imagens nas configurações."
+    return try {
+        val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"; connectTimeout = 30000; readTimeout = 120000; doOutput = true
+            setRequestProperty("Content-Type", "application/json"); setRequestProperty("Authorization", "Bearer $key")
+        }
+        val body = JSONObject().put("model", model).put("prompt", prompt).put("size", "1024x1024").put("n", 1).toString()
+        conn.outputStream.use { it.write(body.toByteArray(StandardCharsets.UTF_8)) }
+        val stream = if (conn.responseCode in 200..299) conn.inputStream else conn.errorStream
+        val response = stream.bufferedReader().use { it.readText() }
+        if (conn.responseCode !in 200..299) "ERRO: API de imagens (" + conn.responseCode + "): " + response
+        else JSONObject(response).getJSONArray("data").getJSONObject(0).optString("b64_json").ifBlank { "ERRO: A API não retornou imagem em base64." }
+    } catch (e: Exception) { "ERRO: Falha ao gerar imagem: " + e.localizedMessage }
 }
