@@ -1,4 +1,4 @@
-package com.diogo.ai
+package com.doping.ai
 
 import android.content.Intent
 import android.net.Uri
@@ -48,7 +48,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         PDFBoxResourceLoader.init(applicationContext)
         tts = TextToSpeech(this) { tts?.language = Locale("pt", "BR") }
-        val prefs = getSharedPreferences("diogo", MODE_PRIVATE)
+        val prefs = getSharedPreferences("doping", MODE_PRIVATE)
         setContent {
             val hordeEndpoint = "https://oai.aihorde.net/v1/chat/completions"
             val savedEndpoint = prefs.getString("endpoint", null).orEmpty()
@@ -60,7 +60,7 @@ class MainActivity : ComponentActivity() {
             var imageEndpoint by remember { mutableStateOf(if (savedImageEndpoint.isBlank() || savedImageEndpoint.contains("api.openai.com")) "https://aihorde.net/api/v2/generate/async" else savedImageEndpoint) }
             var imageModel by remember { mutableStateOf(prefs.getString("image_model", "") ?: "") }
             var model by remember { mutableStateOf(if (useHordeDefaults || savedModel.isBlank() || savedModel.startsWith("gpt-") || savedModel.startsWith("gemini-")) "auto" else savedModel) }
-            var systemPrompt by remember { mutableStateOf(prefs.getString("prompt", "Você é a DIOGO AI, uma assistente útil e direta. Responda em português.") ?: "") }
+            var systemPrompt by remember { mutableStateOf(prefs.getString("prompt", "Você é a DOPING AI, uma assistente útil e direta. Responda em português.") ?: "") }
             var showSettings by remember { mutableStateOf(false) }
             var input by remember { mutableStateOf("") }
             var busy by remember { mutableStateOf(false) }
@@ -90,7 +90,7 @@ class MainActivity : ComponentActivity() {
                     Column(Modifier.fillMaxSize().padding(16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                             Column {
-                                Text("DIOGO AI", style = MaterialTheme.typography.headlineSmall, color = Color.White)
+                                Text("DOPING AI", style = MaterialTheme.typography.headlineSmall, color = Color.White)
                                 Text("Sua inteligência artificial", color = Color(0xFF8EA2B8))
                             }
                             IconButton(onClick = { showSettings = true }) { Icon(Icons.Default.Settings, "Configurações", tint = Color.White) }
@@ -115,7 +115,7 @@ class MainActivity : ComponentActivity() {
                                 if (messages.isEmpty()) item {
                                     Box(Modifier.fillMaxWidth().padding(top = 70.dp), contentAlignment = Alignment.Center) {
                                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                            Text("Olá! Eu sou a DIOGO AI.", color = Color.White, style = MaterialTheme.typography.titleLarge)
+                                            Text("Olá! Eu sou a DOPING AI.", color = Color.White, style = MaterialTheme.typography.titleLarge)
                                             Text("Chat gratuito via AI Horde. Sem cartão ou cadastro.", color = Color(0xFF8EA2B8))
                                         }
                                     }
@@ -124,7 +124,7 @@ class MainActivity : ComponentActivity() {
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (msg.fromUser) Arrangement.End else Arrangement.Start) {
                                         Surface(color = if (msg.fromUser) Color(0xFF123B55) else Color(0xFF182234), shape = RoundedCornerShape(16.dp)) {
                                             Column(Modifier.widthIn(max = 300.dp).padding(12.dp)) {
-                                                Text(if (msg.fromUser) "VOCÊ" else "DIOGO AI", color = Color(0xFF52D6FF), style = MaterialTheme.typography.labelSmall)
+                                                Text(if (msg.fromUser) "VOCÊ" else "DOPING AI", color = Color(0xFF52D6FF), style = MaterialTheme.typography.labelSmall)
                                                 Text(msg.text, color = Color.White)
                                                 msg.imageBase64?.let { encoded ->
                                                     val bytes = remember(encoded) { Base64.decode(encoded, Base64.DEFAULT) }
@@ -232,7 +232,7 @@ private fun requestAnswer(endpoint: String, key: String, model: String, system: 
             requestMethod = "POST"; connectTimeout = 20000; readTimeout = 180000; doOutput = true
             setRequestProperty("Content-Type", "application/json")
             setRequestProperty("Authorization", "Bearer $cleanKey")
-            setRequestProperty("X-Title", "DIOGO AI")
+            setRequestProperty("X-Title", "DOPING AI")
         }
         val arr = org.json.JSONArray()
         arr.put(JSONObject().put("role", "system").put("content", system))
@@ -263,7 +263,7 @@ private fun generateImage(endpoint: String, key: String, model: String, prompt: 
     if (!base.startsWith("https://")) return "ERRO: A URL precisa começar com https://"
     val apiKey = key.trim().ifBlank { "0000000000" }
     return try {
-        val headers = mapOf("apikey" to apiKey, "Client-Agent" to "DIOGO-AI:1.0:android-app")
+        val headers = mapOf("apikey" to apiKey, "Client-Agent" to "DOPING-AI:1.0:android-app")
         val body = JSONObject().put("prompt", prompt)
             .put("params", JSONObject().put("width",512).put("height",512).put("steps",25).put("n",1).put("cfg_scale",7).put("sampler_name","k_euler").put("karras",true))
             .put("nsfw",false).put("censor_nsfw",true).put("r2",true)

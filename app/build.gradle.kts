@@ -7,7 +7,7 @@ android {
     namespace = "com.diogo.ai"
     compileSdk = 35
     defaultConfig {
-        applicationId = "com.diogo.ai"
+        applicationId = "com.doping.ai"
         minSdk = 23
         targetSdk = 35
         versionCode = 1
