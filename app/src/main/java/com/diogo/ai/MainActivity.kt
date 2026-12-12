@@ -50,14 +50,15 @@ class MainActivity : ComponentActivity() {
         tts = TextToSpeech(this) { tts?.language = Locale("pt", "BR") }
         val prefs = getSharedPreferences("diogo", MODE_PRIVATE)
         setContent {
-            val geminiEndpoint = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+            val hordeEndpoint = "https://oai.aihorde.net/v1/chat/completions"
             val savedEndpoint = prefs.getString("endpoint", null).orEmpty()
             val savedModel = prefs.getString("model", null).orEmpty()
-            var endpoint by remember { mutableStateOf(if (savedEndpoint.isBlank() || savedEndpoint.contains("api.openai.com")) geminiEndpoint else savedEndpoint) }
-            var apiKey by remember { mutableStateOf(if (savedEndpoint.contains("api.openai.com")) "" else (prefs.getString("key", "") ?: "")) }
+            val useHordeDefaults = savedEndpoint.isBlank() || savedEndpoint.contains("generativelanguage.googleapis.com") || savedEndpoint.contains("api.openai.com")
+            var endpoint by remember { mutableStateOf(if (useHordeDefaults) hordeEndpoint else savedEndpoint) }
+            var apiKey by remember { mutableStateOf(if (useHordeDefaults) "0000000000" else (prefs.getString("key", "") ?: "")) }
             var imageEndpoint by remember { mutableStateOf(prefs.getString("image_endpoint", "https://api.openai.com/v1/images/generations") ?: "") }
             var imageModel by remember { mutableStateOf(prefs.getString("image_model", "gpt-image-1") ?: "") }
-            var model by remember { mutableStateOf(if (savedModel.isBlank() || savedModel.startsWith("gpt-")) "gemini-3.8-flash" else savedModel) }
+            var model by remember { mutableStateOf(if (useHordeDefaults || savedModel.isBlank() || savedModel.startsWith("gpt-") || savedModel.startsWith("gemini-")) "auto" else savedModel) }
             var systemPrompt by remember { mutableStateOf(prefs.getString("prompt", "Você é a DIOGO AI, uma assistente útil e direta. Responda em português.") ?: "") }
             var showSettings by remember { mutableStateOf(false) }
             var input by remember { mutableStateOf("") }
@@ -97,9 +98,8 @@ class MainActivity : ComponentActivity() {
                         if (showSettings) {
                             Text("CONFIGURAÇÕES", color = Color(0xFF52D6FF))
                             OutlinedTextField(endpoint, { endpoint = it }, label = { Text("URL da API") }, modifier = Modifier.fillMaxWidth())
-                            OutlinedTextField(apiKey, { apiKey = it }, label = { Text("Chave API Gemini (gratuita)") }, modifier = Modifier.fillMaxWidth())
-                            TextButton(onClick = { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/apikey"))) }) { Text("Criar chave Gemini grátis") }
-                            Text("O chat usa o plano gratuito do Gemini quando disponível. Há limites de uso; geração de imagens pela API pode exigir outro serviço ou cobrança.", color = Color(0xFF8EA2B8), style = MaterialTheme.typography.bodySmall)
+                            OutlinedTextField(apiKey, { apiKey = it }, label = { Text("Chave anônima (não precisa criar)") }, modifier = Modifier.fillMaxWidth())
+                            Text("AI Horde gratuito: use 0000000000. Não precisa conta, cartão ou chave pessoal. Pode haver fila e demora; a disponibilidade depende de voluntários. Geração de imagens continua separada.", color = Color(0xFF8EA2B8), style = MaterialTheme.typography.bodySmall)
                             OutlinedTextField(imageEndpoint, { imageEndpoint = it }, label = { Text("URL da API de imagens") }, modifier = Modifier.fillMaxWidth())
                             OutlinedTextField(imageModel, { imageModel = it }, label = { Text("Modelo de imagens") }, modifier = Modifier.fillMaxWidth())
                             OutlinedTextField(model, { model = it }, label = { Text("Modelo") }, modifier = Modifier.fillMaxWidth())
@@ -115,7 +115,7 @@ class MainActivity : ComponentActivity() {
                                     Box(Modifier.fillMaxWidth().padding(top = 70.dp), contentAlignment = Alignment.Center) {
                                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                             Text("Olá! Eu sou a DIOGO AI.", color = Color.White, style = MaterialTheme.typography.titleLarge)
-                                            Text("Configure sua API e comece a conversar.", color = Color(0xFF8EA2B8))
+                                            Text("Chat gratuito via AI Horde. Sem cartão ou cadastro.", color = Color(0xFF8EA2B8))
                                         }
                                     }
                                 }
@@ -190,15 +190,48 @@ class MainActivity : ComponentActivity() {
 
 private fun requestAnswer(endpoint: String, key: String, model: String, system: String, history: List<ChatMessage>): String {
     val cleanEndpoint = endpoint.trim().removeSuffix("/")
-    val cleanKey = key.trim()
-    val cleanModel = model.trim()
-    if (cleanEndpoint.isBlank() || cleanKey.isBlank()) return "Abra as configurações e informe a URL da API e sua chave."
+    val cleanKey = key.trim().ifBlank { "0000000000" }
+    var cleanModel = model.trim()
+    if (cleanEndpoint.isBlank()) return "Abra as configurações e informe a URL da API."
     if (!cleanEndpoint.startsWith("https://")) return "ERRO: A URL da API precisa começar com https://"
     return try {
+        if (cleanEndpoint.contains("oai.aihorde.net")) {
+            val modelsUrl = cleanEndpoint.substringBeforeLast("/chat/completions") + "/models"
+            val modelsConn = (URL(modelsUrl).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"; connectTimeout = 15000; readTimeout = 20000
+                setRequestProperty("Authorization", "Bearer $cleanKey")
+            }
+            val modelsCode = modelsConn.responseCode
+            val modelsBody = (if (modelsCode in 200..299) modelsConn.inputStream else modelsConn.errorStream)
+                ?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (modelsCode !in 200..299) return "AI Horde não conseguiu listar os modelos ($modelsCode): $modelsBody"
+            val available = JSONObject(modelsBody).optJSONArray("data") ?: return "AI Horde não encontrou modelos disponíveis agora."
+            if (available.length() == 0) return "Não há modelos online no AI Horde neste momento. Tente novamente mais tarde."
+            if (cleanModel.isBlank() || cleanModel == "auto") {
+                var bestId = available.getJSONObject(0).optString("id")
+                var bestWorkers = -1
+                var bestQueue = Int.MAX_VALUE
+                for (i in 0 until available.length()) {
+                    val item = available.getJSONObject(i)
+                    val horde = item.optJSONObject("x_horde")
+                    val workers = horde?.optInt("workers", 0) ?: 0
+                    val queued = horde?.optInt("queued", Int.MAX_VALUE) ?: Int.MAX_VALUE
+                    if (workers > bestWorkers || (workers == bestWorkers && queued < bestQueue)) {
+                        bestId = item.optString("id")
+                        bestWorkers = workers
+                        bestQueue = queued
+                    }
+                }
+                cleanModel = bestId
+            }
+        } else if (cleanKey.isBlank()) {
+            return "Abra as configurações e informe sua chave API."
+        }
         val conn = (URL(cleanEndpoint).openConnection() as HttpURLConnection).apply {
-            requestMethod = "POST"; connectTimeout = 20000; readTimeout = 60000; doOutput = true
+            requestMethod = "POST"; connectTimeout = 20000; readTimeout = 180000; doOutput = true
             setRequestProperty("Content-Type", "application/json")
             setRequestProperty("Authorization", "Bearer $cleanKey")
+            setRequestProperty("X-Title", "DIOGO AI")
         }
         val arr = org.json.JSONArray()
         arr.put(JSONObject().put("role", "system").put("content", system))
