@@ -50,11 +50,14 @@ class MainActivity : ComponentActivity() {
         tts = TextToSpeech(this) { tts?.language = Locale("pt", "BR") }
         val prefs = getSharedPreferences("diogo", MODE_PRIVATE)
         setContent {
-            var endpoint by remember { mutableStateOf(prefs.getString("endpoint", "https://api.openai.com/v1/chat/completions") ?: "") }
-            var apiKey by remember { mutableStateOf(prefs.getString("key", "") ?: "") }
+            val geminiEndpoint = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+            val savedEndpoint = prefs.getString("endpoint", null).orEmpty()
+            val savedModel = prefs.getString("model", null).orEmpty()
+            var endpoint by remember { mutableStateOf(if (savedEndpoint.isBlank() || savedEndpoint.contains("api.openai.com")) geminiEndpoint else savedEndpoint) }
+            var apiKey by remember { mutableStateOf(if (savedEndpoint.contains("api.openai.com")) "" else (prefs.getString("key", "") ?: "")) }
             var imageEndpoint by remember { mutableStateOf(prefs.getString("image_endpoint", "https://api.openai.com/v1/images/generations") ?: "") }
             var imageModel by remember { mutableStateOf(prefs.getString("image_model", "gpt-image-1") ?: "") }
-            var model by remember { mutableStateOf(prefs.getString("model", "gpt-4o-mini") ?: "") }
+            var model by remember { mutableStateOf(if (savedModel.isBlank() || savedModel.startsWith("gpt-")) "gemini-3.8-flash" else savedModel) }
             var systemPrompt by remember { mutableStateOf(prefs.getString("prompt", "Você é a DIOGO AI, uma assistente útil e direta. Responda em português.") ?: "") }
             var showSettings by remember { mutableStateOf(false) }
             var input by remember { mutableStateOf("") }
@@ -94,7 +97,9 @@ class MainActivity : ComponentActivity() {
                         if (showSettings) {
                             Text("CONFIGURAÇÕES", color = Color(0xFF52D6FF))
                             OutlinedTextField(endpoint, { endpoint = it }, label = { Text("URL da API") }, modifier = Modifier.fillMaxWidth())
-                            OutlinedTextField(apiKey, { apiKey = it }, label = { Text("Chave API") }, modifier = Modifier.fillMaxWidth())
+                            OutlinedTextField(apiKey, { apiKey = it }, label = { Text("Chave API Gemini (gratuita)") }, modifier = Modifier.fillMaxWidth())
+                            TextButton(onClick = { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/apikey"))) }) { Text("Criar chave Gemini grátis") }
+                            Text("O chat usa o plano gratuito do Gemini quando disponível. Há limites de uso; geração de imagens pela API pode exigir outro serviço ou cobrança.", color = Color(0xFF8EA2B8), style = MaterialTheme.typography.bodySmall)
                             OutlinedTextField(imageEndpoint, { imageEndpoint = it }, label = { Text("URL da API de imagens") }, modifier = Modifier.fillMaxWidth())
                             OutlinedTextField(imageModel, { imageModel = it }, label = { Text("Modelo de imagens") }, modifier = Modifier.fillMaxWidth())
                             OutlinedTextField(model, { model = it }, label = { Text("Modelo") }, modifier = Modifier.fillMaxWidth())
