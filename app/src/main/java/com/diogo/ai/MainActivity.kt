@@ -56,8 +56,9 @@ class MainActivity : ComponentActivity() {
             val useHordeDefaults = savedEndpoint.isBlank() || savedEndpoint.contains("generativelanguage.googleapis.com") || savedEndpoint.contains("api.openai.com")
             var endpoint by remember { mutableStateOf(if (useHordeDefaults) hordeEndpoint else savedEndpoint) }
             var apiKey by remember { mutableStateOf(if (useHordeDefaults) "0000000000" else (prefs.getString("key", "") ?: "")) }
-            var imageEndpoint by remember { mutableStateOf(prefs.getString("image_endpoint", "https://api.openai.com/v1/images/generations") ?: "") }
-            var imageModel by remember { mutableStateOf(prefs.getString("image_model", "gpt-image-1") ?: "") }
+            val savedImageEndpoint = prefs.getString("image_endpoint", "").orEmpty()
+            var imageEndpoint by remember { mutableStateOf(if (savedImageEndpoint.isBlank() || savedImageEndpoint.contains("api.openai.com")) "https://aihorde.net/api/v2/generate/async" else savedImageEndpoint) }
+            var imageModel by remember { mutableStateOf(prefs.getString("image_model", "") ?: "") }
             var model by remember { mutableStateOf(if (useHordeDefaults || savedModel.isBlank() || savedModel.startsWith("gpt-") || savedModel.startsWith("gemini-")) "auto" else savedModel) }
             var systemPrompt by remember { mutableStateOf(prefs.getString("prompt", "Você é a DIOGO AI, uma assistente útil e direta. Responda em português.") ?: "") }
             var showSettings by remember { mutableStateOf(false) }
@@ -99,7 +100,7 @@ class MainActivity : ComponentActivity() {
                             Text("CONFIGURAÇÕES", color = Color(0xFF52D6FF))
                             OutlinedTextField(endpoint, { endpoint = it }, label = { Text("URL da API") }, modifier = Modifier.fillMaxWidth())
                             OutlinedTextField(apiKey, { apiKey = it }, label = { Text("Chave anônima (não precisa criar)") }, modifier = Modifier.fillMaxWidth())
-                            Text("AI Horde gratuito: use 0000000000. Não precisa conta, cartão ou chave pessoal. Pode haver fila e demora; a disponibilidade depende de voluntários. Geração de imagens continua separada.", color = Color(0xFF8EA2B8), style = MaterialTheme.typography.bodySmall)
+                            Text("Chat e imagens usam AI Horde gratuito, sem cartão ou chave pessoal. Imagens reais podem demorar conforme a fila de voluntários.", color = Color(0xFF8EA2B8), style = MaterialTheme.typography.bodySmall)
                             OutlinedTextField(imageEndpoint, { imageEndpoint = it }, label = { Text("URL da API de imagens") }, modifier = Modifier.fillMaxWidth())
                             OutlinedTextField(imageModel, { imageModel = it }, label = { Text("Modelo de imagens") }, modifier = Modifier.fillMaxWidth())
                             OutlinedTextField(model, { model = it }, label = { Text("Modelo") }, modifier = Modifier.fillMaxWidth())
@@ -257,17 +258,59 @@ private fun requestAnswer(endpoint: String, key: String, model: String, system: 
 }
 
 private fun generateImage(endpoint: String, key: String, model: String, prompt: String): String {
-    if (endpoint.isBlank() || key.isBlank()) return "ERRO: Configure a chave e a URL da API de imagens nas configurações."
+    val base = endpoint.trim().removeSuffix("/")
+    if (base.isBlank()) return "ERRO: URL de geração de imagens vazia."
+    if (!base.startsWith("https://")) return "ERRO: A URL precisa começar com https://"
+    val apiKey = key.trim().ifBlank { "0000000000" }
     return try {
-        val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
-            requestMethod = "POST"; connectTimeout = 30000; readTimeout = 120000; doOutput = true
-            setRequestProperty("Content-Type", "application/json"); setRequestProperty("Authorization", "Bearer $key")
+        val headers = mapOf("apikey" to apiKey, "Client-Agent" to "DIOGO-AI:1.0:android-app")
+        val body = JSONObject().put("prompt", prompt)
+            .put("params", JSONObject().put("width",512).put("height",512).put("steps",25).put("n",1).put("cfg_scale",7).put("sampler_name","k_euler").put("karras",true))
+            .put("nsfw",false).put("censor_nsfw",true).put("r2",true)
+        if (model.isNotBlank()) body.put("models", org.json.JSONArray().put(model.trim()))
+        val submit = (URL(base).openConnection() as HttpURLConnection).apply {
+            requestMethod="POST"; connectTimeout=30000; readTimeout=60000; doOutput=true
+            setRequestProperty("Content-Type","application/json")
+            headers.forEach { (name,value) -> setRequestProperty(name,value) }
         }
-        val body = JSONObject().put("model", model).put("prompt", prompt).put("size", "1024x1024").put("n", 1).toString()
-        conn.outputStream.use { it.write(body.toByteArray(StandardCharsets.UTF_8)) }
-        val stream = if (conn.responseCode in 200..299) conn.inputStream else conn.errorStream
-        val response = stream.bufferedReader().use { it.readText() }
-        if (conn.responseCode !in 200..299) "ERRO: API de imagens (" + conn.responseCode + "): " + response
-        else JSONObject(response).getJSONArray("data").getJSONObject(0).optString("b64_json").ifBlank { "ERRO: A API não retornou imagem em base64." }
-    } catch (e: Exception) { "ERRO: Falha ao gerar imagem: " + e.localizedMessage }
+        submit.outputStream.use { it.write(body.toString().toByteArray(StandardCharsets.UTF_8)) }
+        val submitCode=submit.responseCode
+        val submitText=(if(submitCode in 200..299) submit.inputStream else submit.errorStream)?.bufferedReader()?.use{it.readText()}.orEmpty()
+        if(submitCode !in 200..299) return "ERRO: AI Horde recusou o pedido ($submitCode): $submitText"
+        val id=JSONObject(submitText).optString("id")
+        if(id.isBlank()) return "ERRO: O serviço não retornou o identificador da imagem."
+        val apiRoot=base.substringBeforeLast("/generate/async")
+        var finished=false
+        var waited=0
+        while(waited<300) {
+            Thread.sleep(3000); waited+=3
+            val check=(URL("$apiRoot/generate/check/$id").openConnection() as HttpURLConnection).apply {
+                requestMethod="GET"; connectTimeout=15000; readTimeout=20000
+                headers.forEach{(name,value)->setRequestProperty(name,value)}
+            }
+            val code=check.responseCode
+            val txt=(if(code in 200..299) check.inputStream else check.errorStream)?.bufferedReader()?.use{it.readText()}.orEmpty()
+            if(code !in 200..299) return "ERRO: Não consegui verificar a geração ($code): $txt"
+            val status=JSONObject(txt)
+            if(status.optBoolean("faulted",false)) return "ERRO: Os trabalhadores não conseguiram gerar esta imagem. Tente novamente."
+            if(status.optInt("finished",0)>0) { finished=true; break }
+        }
+        if(!finished) return "ERRO: A fila demorou mais de 5 minutos. Tente novamente mais tarde."
+        val result=(URL("$apiRoot/generate/status/$id").openConnection() as HttpURLConnection).apply {
+            requestMethod="GET"; connectTimeout=15000; readTimeout=30000
+            headers.forEach{(name,value)->setRequestProperty(name,value)}
+        }
+        val resultCode=result.responseCode
+        val resultText=(if(resultCode in 200..299) result.inputStream else result.errorStream)?.bufferedReader()?.use{it.readText()}.orEmpty()
+        if(resultCode !in 200..299) return "ERRO: Falha ao obter a imagem ($resultCode): $resultText"
+        val generations=JSONObject(resultText).optJSONArray("generations") ?: return "ERRO: O serviço terminou sem retornar imagem."
+        if(generations.length()==0) return "ERRO: Nenhuma imagem foi gerada."
+        val imageUrl=generations.getJSONObject(0).optString("img")
+        if(imageUrl.isBlank()) return "ERRO: O serviço não retornou o endereço da imagem."
+        val imageConn=(URL(imageUrl).openConnection() as HttpURLConnection).apply { requestMethod="GET"; connectTimeout=20000; readTimeout=60000 }
+        if(imageConn.responseCode !in 200..299) return "ERRO: Não consegui baixar a imagem gerada."
+        val bytes=imageConn.inputStream.use{it.readBytes()}
+        if(bytes.isEmpty()) return "ERRO: A imagem recebida está vazia."
+        Base64.encodeToString(bytes,Base64.NO_WRAP)
+    } catch(e:Exception) { "ERRO: Falha ao gerar imagem: " + (e.localizedMessage ?: e.javaClass.simpleName) }
 }
