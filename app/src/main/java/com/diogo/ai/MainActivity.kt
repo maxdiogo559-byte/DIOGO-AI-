@@ -1,4 +1,4 @@
-package com.doping.ai
+package com.diogo.ai
 
 import android.content.Intent
 import android.net.Uri
