@@ -1095,6 +1095,8 @@
       const files = [...appState.attachments];
       const imageFiles = files.filter(f => f.isImage && f.previewUrl);
       const videoIntent = isAnimateOrVideoRequest(text, imageFiles.length > 0, mode === 'video');
+      const photoEditIntent = imageFiles.length > 0 && mode !== 'video' &&
+        /(edit|edite|editar|melhor|retoc|remov|troque|mude|transform|fundo|cor|ilumin|restaur|recort|deixe|coloque|adicione)/i.test(text);
 
       if (!text && !files.length) {
         showToast('Digite uma mensagem ou anexe um arquivo para continuar.', null);
@@ -1155,14 +1157,24 @@
           aiMsg.isLoading = false;
           aiMsg.text = 'Preparando a imagem e gerando o vídeo...';
           renderMessages(false);
-          const videoEl = await handleAnimateOrVideo(videoPrompt, imageFiles, document.getElementById('connector-video-model')?.value || 'togetherai:wan-ai/wan2.7-t2v');
+          const videoEl = await handleAnimateOrVideo(videoPrompt, imageFiles, imageFiles.length ? 'togetherai:wan-ai/wan2.7-i2v' : (document.getElementById('connector-video-model')?.value || 'togetherai:wan-ai/wan2.7-t2v'));
           if (videoEl) {
-            aiMsg.videoSrc = videoEl.currentSrc || videoEl.src || '';
+            aiMsg.videoSrc = videoEl.currentSrc || videoEl.src || videoEl.getAttribute?.('data-source') || '';
             aiMsg.videoPrompt = videoPrompt;
             aiMsg.text = 'Vídeo gerado. Use o player abaixo para assistir.';
           } else {
-            aiMsg.text = 'Não foi possível gerar o vídeo. Verifique se o modelo aceita imagem de referência ou tente outro modelo.';
+            aiMsg.text = 'Não foi possível gerar o vídeo. Tente novamente ou escolha outro modelo.';
           }
+          return;
+        }
+        if (photoEditIntent) {
+          aiMsg.isLoading = false;
+          aiMsg.text = 'Editando sua foto com IA...';
+          renderMessages(false);
+          const edited = await generateEditedPhoto(text, imageFiles[0].previewUrl);
+          aiMsg.imageSrc = edited;
+          aiMsg.imagePrompt = text;
+          aiMsg.text = 'Foto editada. Você pode ampliar e baixar o resultado.';
           return;
         }
         const isImageRequest =
@@ -1321,43 +1333,36 @@ Retorne APENAS um array JSON válido neste formato exato, sem markdown:
       const rx = /(anim[aeir]|animad[ao]|anima[çc][ãa]o|v[íi]deo|moviment[oa]|mexe|transform)/i;
       return videoModeActive || /^\/video\b/i.test(text) || (hasImageAttachment && rx.test(text));
     }
+    async function generateEditedPhoto(prompt, imageData) {
+      if (!window.puter?.ai?.txt2img) throw new Error('Motor de edição de imagens indisponível.');
+      const result = await puter.ai.txt2img(prompt, {
+        model: 'gemini-nano-banana-2.1',
+        input_image: imageData,
+        quality: appState.settings.imageQuality || 'high'
+      });
+      const src = typeof result === 'string' ? result : (result?.src || result?.currentSrc);
+      if (!src) throw new Error('O motor de edição não retornou uma imagem válida.');
+      return src;
+    }
+
     async function handleAnimateOrVideo(rawText, imageFiles, model) {
-      const prompt = rawText || 'Animação suave e realista, preservando os detalhes principais da imagem.';
+      const prompt = rawText || 'Animação suave e realista, preservando a identidade, os objetos e a composição original.';
       const imageData = imageFiles[0]?.previewUrl || null;
       if (!window.puter?.ai?.txt2vid) throw new Error('O serviço de geração de vídeo não está disponível nesta sessão.');
-      try {
-        const options = { model, seconds: 5, size: '720P' };
-        if (imageData) options.image = imageData;
-        const result = await generateVideoWithPuter(prompt, model, options);
-        if (result instanceof HTMLVideoElement) {
-          result.controls = true; result.autoplay = false; result.loop = true; result.playsInline = true;
-          return result;
-        }
-        if (typeof result === 'string') {
-          const video = document.createElement('video');
-          video.src = result; video.controls = true; video.loop = true; video.playsInline = true;
-          return video;
-        }
-        if (result?.src) {
-          result.controls = true; result.loop = true; result.playsInline = true;
-          return result;
-        }
-        throw new Error('O serviço retornou um resultado de vídeo inválido.');
-      } catch (videoError) {
-        console.warn('Geração de vídeo com imagem falhou:', videoError);
-        if (imageData && window.puter?.ai?.txt2img) {
-          try {
-            const fallback = await puter.ai.txt2img('Use a imagem de referência anexada como base. ' + prompt, { quality: appState.settings.imageQuality, input_image: imageData });
-            if (fallback?.src) {
-              const aiMsg = getCurrentChat()?.messages?.slice(-1)[0];
-              if (aiMsg) { aiMsg.imageSrc = fallback.src; aiMsg.imagePrompt = prompt; aiMsg.text = 'O modelo de vídeo não aceitou a imagem de referência. Criei uma prévia estática como alternativa.'; }
-              renderMessages(false);
-              return null;
-            }
-          } catch (imageError) { console.warn('Fallback de imagem também falhou:', imageError); }
-        }
-        throw new Error('Não foi possível animar esta imagem: ' + (videoError.message || 'modelo incompatível com imagem de entrada.'));
+      const options = { model, seconds: 5, size: '720P' };
+      if (imageData) options.input_reference = imageData;
+      const result = await generateVideoWithPuter(prompt, model, options);
+      if (result instanceof HTMLVideoElement) {
+        result.controls = true; result.autoplay = false; result.loop = true; result.playsInline = true;
+        return result;
       }
+      const src = typeof result === 'string' ? result : (result?.src || result?.currentSrc);
+      if (src) {
+        const video = document.createElement('video');
+        video.src = src; video.controls = true; video.loop = true; video.playsInline = true;
+        return video;
+      }
+      throw new Error('O serviço retornou um resultado de vídeo inválido.');
     }
     async function generateVideoWithPuter(prompt,model,options={}){
       if(!window.puter?.ai?.txt2vid)throw new Error('Motor de vídeo Puter indisponível.');
