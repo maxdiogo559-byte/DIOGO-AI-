@@ -183,7 +183,21 @@
     .font-scale-small .markdown-body { font-size: 0.875rem; }
     .font-scale-medium .markdown-body { font-size: 0.975rem; }
     .font-scale-large .markdown-body { font-size: 1.1rem; }
-  </style>
+  
+    /* VELOCE_ANDROID_STABLE_RENDER: evita repintura contínua no Android WebView */
+    .ambient-orb,.ambient-orb-2{display:none!important;animation:none!important;filter:none!important}
+    .glass-panel{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+    .gemini-gradient-text{animation:none!important;background-size:100% 100%!important}
+    .skeleton-bar{animation:none!important}
+    .msg-animate{animation:none!important;opacity:1!important;transform:none!important}
+    .stream-cursor{animation:none!important;opacity:1!important}
+    .composer-glow:focus-within{box-shadow:0 0 0 1px rgba(99,102,241,.3)!important}
+    .speaking-dot{animation:none!important;will-change:auto!important}
+    @media (prefers-reduced-motion:reduce){
+      *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+    }
+    /* Fim VELOCE_ANDROID_STABLE_RENDER */
+</style>
 </head>
 <body class="bg-veloce-lightBg text-slate-900 dark:bg-veloce-darkBg dark:text-slate-100 antialiased selection:bg-indigo-500/25 font-scale-medium">
 
