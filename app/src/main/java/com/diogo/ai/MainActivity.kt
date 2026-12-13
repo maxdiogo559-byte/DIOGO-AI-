@@ -1,5 +1,8 @@
 package com.diogo.ai
 
+import android.app.Dialog
+import android.os.Message
+import android.widget.FrameLayout
 import android.content.ContentValues
 import android.content.Intent
 import android.net.Uri
@@ -28,6 +31,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var webView: WebView
     private lateinit var filePicker: ActivityResultLauncher<Intent>
     private var pendingFileCallback: ValueCallback<Array<Uri>>? = null
+    private var authPopup: Dialog? = null
+    private var authPopupWebView: WebView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -62,7 +67,8 @@ class MainActivity : ComponentActivity() {
             settings.builtInZoomControls = false
             settings.displayZoomControls = false
             settings.javaScriptCanOpenWindowsAutomatically = true
-            settings.setSupportMultipleWindows(false)
+            settings.setSupportMultipleWindows(true)
+            CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
             settings.allowFileAccess = false
             settings.allowContentAccess = true
             addJavascriptInterface(AndroidDownloads(), "AndroidDownloads")
@@ -86,6 +92,10 @@ class MainActivity : ComponentActivity() {
                 }
             }
             webChromeClient = object : WebChromeClient() {
+                override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message): Boolean {
+                    return openAuthPopup(resultMsg)
+                }
+
                 override fun onShowFileChooser(
                     webView: WebView,
                     filePathCallback: ValueCallback<Array<Uri>>,
@@ -137,6 +147,46 @@ class MainActivity : ComponentActivity() {
                 if (webView.canGoBack()) webView.goBack() else finish()
             }
         })
+    }
+
+    private fun openAuthPopup(resultMsg: Message): Boolean {
+        authPopup?.dismiss()
+        val popup = WebView(this).apply {
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.javaScriptCanOpenWindowsAutomatically = true
+            settings.setSupportMultipleWindows(true)
+            CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                    if (request.url.host == "appassets.androidplatform.net") {
+                        webView.loadUrl(request.url.toString())
+                        authPopup?.dismiss()
+                        return true
+                    }
+                    return false
+                }
+            }
+            webChromeClient = object : WebChromeClient() {
+                override fun onCloseWindow(window: WebView) { authPopup?.dismiss() }
+            }
+        }
+        val dialog = Dialog(this)
+        dialog.setContentView(popup)
+        dialog.setOnDismissListener {
+            if (authPopupWebView === popup) {
+                authPopupWebView = null
+                popup.destroy()
+            }
+        }
+        authPopupWebView = popup
+        authPopup = dialog
+        dialog.show()
+        dialog.window?.setLayout(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+        val transport = resultMsg.obj as WebView.WebViewTransport
+        transport.webView = popup
+        resultMsg.sendToTarget()
+        return true
     }
 
     private fun installDownloadBridge(view: WebView) {
