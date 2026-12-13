@@ -141,6 +141,7 @@
       animation: shimmer 1.5s infinite linear;
     }
 
+    .speaking-indicator{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#818cf8;margin-top:8px}.speaking-dot{width:8px;height:8px;border-radius:50%;background:currentColor;will-change:transform,opacity;animation:pulseDot 1.1s ease-in-out infinite}@keyframes pulseDot{0%,100%{transform:scale(.9);opacity:.55}50%{transform:scale(1.15);opacity:1}}.video-card,.connector-card{margin-top:12px;background:var(--bg-surface,#17181b);border:1px solid rgba(148,163,184,.2);border-radius:16px;padding:14px;max-width:560px}.video-card video{width:100%;border-radius:12px;background:#000}.audio-active{will-change:transform,opacity}
     /* Tipografia Markdown dentro das respostas */
     .markdown-body h1, .markdown-body h2, .markdown-body h3 {
       font-weight: 600;
@@ -330,10 +331,8 @@
               <i class="ph-bold ph-presentation-chart"></i>
               <span>Criar Slides (.PPTX)</span>
             </button>
-            <button type="button" data-mode="image" onclick="setMode('image')" class="mode-chip flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium spring-transition border">
-              <span>🍌</span>
-              <span>Nano Banana Imagem</span>
-            </button>
+            <button type="button" data-mode="image" onclick="setMode('image')" class="mode-chip flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium spring-transition border"><span>🍌</span><span>Nano Banana Imagem</span></button>
+            <button type="button" data-mode="video" onclick="setMode('video')" class="mode-chip flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium spring-transition border"><i class="ph-bold ph-video-camera"></i><span>Vídeo IA</span></button>
           </div>
 
           <!-- Pílula Principal de Entrada -->
@@ -397,7 +396,7 @@
         <button data-tab="modelo" onclick="switchSettingsTab('modelo')" class="cfg-tab-btn px-3.5 py-2 text-xs font-medium rounded-t-xl border-b-2 spring-transition whitespace-nowrap">2. Modelo & IA</button>
         <button data-tab="arquivos" onclick="switchSettingsTab('arquivos')" class="cfg-tab-btn px-3.5 py-2 text-xs font-medium rounded-t-xl border-b-2 spring-transition whitespace-nowrap">3. Arquivos & Slides</button>
         <button data-tab="servidor" onclick="switchSettingsTab('servidor')" class="cfg-tab-btn px-3.5 py-2 text-xs font-medium rounded-t-xl border-b-2 spring-transition whitespace-nowrap">4. Servidor & Logs</button>
-        <button data-tab="avancado" onclick="switchSettingsTab('avancado')" class="cfg-tab-btn px-3.5 py-2 text-xs font-medium rounded-t-xl border-b-2 spring-transition whitespace-nowrap">5. Avançado</button>
+        <button data-tab="avancado" onclick="switchSettingsTab('avancado')" class="cfg-tab-btn px-3.5 py-2 text-xs font-medium rounded-t-xl border-b-2 spring-transition whitespace-nowrap">5. Avançado</button><button data-tab="conectores" onclick="switchSettingsTab('conectores')" class="cfg-tab-btn px-3.5 py-2 text-xs font-medium rounded-t-xl border-b-2 spring-transition whitespace-nowrap">6. Conectores</button>
       </div>
 
       <!-- Painéis -->
@@ -504,7 +503,14 @@
             </div>
           </div>
         </div>
-
+        <div id="panel-conectores" class="cfg-panel hidden space-y-3">
+          <p class="text-xs text-slate-500">Integrações Puter vinculadas à sua conta. As ações são executadas somente quando você tocar nos botões.</p>
+          <div class="connector-card"><b class="text-sm">Nuvem & Arquivos Puter</b><p class="text-xs text-slate-500 my-2">Salvar nota e listar notas.</p><input id="connector-note" placeholder="Texto da nota" class="w-full rounded-xl p-2 text-sm mb-2 bg-transparent border"/><button onclick="connectorSaveNote()" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs">Salvar nota</button> <button onclick="connectorListFiles()" class="px-3 py-2 rounded-xl border text-xs">Listar</button></div>
+          <div class="connector-card"><b class="text-sm">Memória & Preferências</b><p class="text-xs text-slate-500 my-2">Sincronizar configurações atuais na nuvem.</p><button onclick="connectorSyncMemory()" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs">Sincronizar</button></div>
+          <div class="connector-card"><b class="text-sm">Web / HTTP</b><input id="connector-url" placeholder="https://example.com" class="w-full rounded-xl p-2 text-sm my-2 bg-transparent border"/><button onclick="connectorFetchUrl()" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs">Consultar URL</button></div>
+          <div class="connector-card"><b class="text-sm">Webhook / Automação externa</b><input id="connector-webhook" type="url" placeholder="https://seu-webhook..." class="w-full rounded-xl p-2 text-sm my-2 bg-transparent border"/><label class="block text-xs mb-2"><input id="connector-webhook-enabled" type="checkbox"/> Ativar envio</label><button onclick="connectorTestWebhook()" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs">Enviar teste</button></div>
+          <pre id="connector-output" class="whitespace-pre-wrap break-words text-xs p-3 rounded-xl bg-black/5 dark:bg-white/5">Conectores prontos.</pre>
+        </div>
       </div>
 
       <!-- Rodapé -->
@@ -906,6 +912,9 @@
       if (mode === 'slides') {
         input.placeholder = 'Descreva o tema da apresentação (ex.: Plano de Marketing 2026)...';
         helper.textContent = `Modo Slides ativo • Gera ${appState.settings.slideCount} slides interativos + download .PPTX`;
+      } else if (mode === 'video') {
+        input.placeholder = 'Descreva o vídeo ou use /video ...';
+        helper.textContent = 'Modo Vídeo IA • Geração pode levar alguns minutos';
       } else if (mode === 'image') {
         input.placeholder = 'Descreva a imagem que deseja criar com Nano Banana...';
         helper.textContent = `Modo Nano Banana ativo • Geração visual ${appState.settings.imageQuality.toUpperCase()} sem API Key`;
@@ -1109,6 +1118,8 @@
         isStreaming: true,
         slides: null,
         slideIndex: 0,
+        videoSrc: null,
+        videoPrompt: null,
         imageSrc: null,
         imagePrompt: null
       };
@@ -1122,6 +1133,17 @@
       try {
         // A autenticação só é solicitada quando o usuário envia uma tarefa.
         await ensurePuterSession();
+        const isVideoRequest = mode === 'video' || text.toLowerCase().startsWith('/video');
+        if (isVideoRequest) {
+          const videoPrompt = text.replace(/^\/video\s*/i, '').trim();
+          if (!videoPrompt) throw new Error('Descreva o vídeo que deseja gerar.');
+          aiMsg.isLoading = false;
+          const videoEl = await generateVideoWithPuter(videoPrompt, 'togetherai:wan-ai/wan2.7-t2v');
+          aiMsg.videoSrc = videoEl.currentSrc || videoEl.src || String(videoEl);
+          aiMsg.videoPrompt = videoPrompt;
+          aiMsg.text = 'Vídeo gerado. Use o player abaixo para assistir.';
+          return;
+        }
         const isImageRequest =
           mode === 'image' ||
           text.toLowerCase().startsWith('/imagem') ||
@@ -1256,6 +1278,29 @@ Retorne APENAS um array JSON válido neste formato exato, sem markdown:
       return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     }
 
+    let currentAudio = null;
+    function speakTextSafely(text, target) {
+      stopSpeaking(); const clean=String(text||'').replace(/[#*\x60>-]/g,' ').trim().slice(0,1200); if(!clean||!target)return;
+      const badge=document.createElement('div'); badge.className='speaking-indicator audio-active'; badge.innerHTML='<span class="speaking-dot"></span><span>Falando...</span>'; target.appendChild(badge);
+      const done=()=>badge.remove();
+      if(window.puter?.ai?.txt2speech) puter.ai.txt2speech(clean).then(a=>{currentAudio=a;a.onended=done;a.onerror=done;return a.play();}).catch(()=>fallbackBrowserSpeech(clean,done));
+      else fallbackBrowserSpeech(clean,done);
+    }
+    function fallbackBrowserSpeech(text,done){if(!window.speechSynthesis){done?.();return;}const u=new SpeechSynthesisUtterance(text);u.lang='pt-BR';u.onend=done;u.onerror=done;speechSynthesis.cancel();speechSynthesis.speak(u);}
+    function stopSpeaking(){if(currentAudio){currentAudio.pause();currentAudio=null;}if(window.speechSynthesis)speechSynthesis.cancel();document.querySelectorAll('.speaking-indicator').forEach(x=>x.remove());}
+    async function generateVideoWithPuter(prompt,model){
+      if(!window.puter?.ai?.txt2vid)throw new Error('Motor de vídeo Puter indisponível.');
+      let timer;const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('A geração excedeu 14 minutos. Tente novamente com um prompt mais curto.')),14*60*1000);});
+      try{return await Promise.race([puter.ai.txt2vid(prompt,{model,seconds:5,size:'720P'}),timeout]);}finally{clearTimeout(timer);}
+    }
+    function buildVideoCardHTML(m){return '<div class="video-card"><p class="text-sm mb-2">Vídeo: <strong>'+escapeHtml(m.videoPrompt||'Vídeo gerado')+'</strong></p><video controls playsinline preload="metadata" src="'+m.videoSrc+'"></video><div class="mt-3"><a class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs" href="'+m.videoSrc+'" download="veloce-video.mp4">Baixar vídeo</a></div></div>';}
+    function connectorOutput(v){const e=document.getElementById('connector-output');if(e)e.textContent=typeof v==='string'?v:JSON.stringify(v,null,2);}
+    function requireConnector(fn){if(!window.puter||!fn)throw new Error('Conector Puter indisponível. Conecte sua conta e tente novamente.');}
+    async function connectorSaveNote(){try{requireConnector(puter.fs?.write);const v=document.getElementById('connector-note').value.trim();if(!v)throw Error('Digite uma nota.');const p='veloce-notes/nota-'+Date.now()+'.txt';const x=await puter.fs.write(p,v,{createMissingParents:true});connectorOutput('Salvo: '+(x.path||p));}catch(e){connectorOutput('Erro: '+e.message);}}
+    async function connectorListFiles(){try{requireConnector(puter.fs?.readdir);const a=await puter.fs.readdir('veloce-notes');connectorOutput(a.map(x=>x.name||x.path).join('\n')||'Nenhuma nota salva.');}catch(e){connectorOutput('Erro: '+e.message);}}
+    async function connectorSyncMemory(){try{requireConnector(puter.kv?.set);await puter.kv.set('veloce_ai_settings',appState.settings);connectorOutput('Configurações sincronizadas na nuvem.');}catch(e){connectorOutput('Erro: '+e.message);}}
+    async function connectorFetchUrl(){try{requireConnector(puter.net?.fetch);const u=document.getElementById('connector-url').value.trim();if(!/^https?:\/\//i.test(u))throw Error('Informe uma URL http/https válida.');const r=await puter.net.fetch(u);connectorOutput('HTTP '+r.status+'\n'+(await r.text()).slice(0,8000));}catch(e){connectorOutput('Erro: '+e.message);}}
+    async function connectorTestWebhook(){try{const u=document.getElementById('connector-webhook').value.trim();if(!document.getElementById('connector-webhook-enabled').checked)throw Error('Ative o webhook para testar.');if(!/^https:\/\//i.test(u))throw Error('Use uma URL HTTPS válida.');const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:'Veloce AI',event:'test',createdAt:new Date().toISOString()})});if(!r.ok)throw Error('HTTP '+r.status);connectorOutput('Webhook enviado.');}catch(e){connectorOutput('Erro: '+e.message);}}
     function buildLocalFallbackText(userText, fileContext) {
       const hasFiles = Boolean(fileContext && fileContext.trim());
       return `Aqui está a análise organizada pelo **Veloce AI**:\n\n` +
@@ -1265,17 +1310,20 @@ Retorne APENAS um array JSON válido neste formato exato, sem markdown:
     }
 
     async function animateStreamText(aiMsg, fullText) {
-      const chunk = appState.settings.model === 'gpt-4o-mini' ? 16 : 9;
+      renderMessages(false);
+      const bubble = document.getElementById('bubble-' + aiMsg.id);
+      const chunk = appState.settings.model === 'gpt-4o-mini' ? 24 : 18;
       for (let i = 0; i <= fullText.length; i += chunk) {
         if (appState.aborted) {
           aiMsg.text += '\n\n*(Geração interrompida.)*';
           return;
         }
         aiMsg.text = fullText.slice(0, i);
-        renderMessages(false);
-        await new Promise(r => setTimeout(r, 15));
+        if (bubble) bubble.innerHTML = (window.marked ? marked.parse(aiMsg.text) : escapeHtml(aiMsg.text)) + '<span class="stream-cursor"></span>';
+        await new Promise(r => setTimeout(r, 24));
       }
       aiMsg.text = fullText;
+      if (bubble) bubble.innerHTML = window.marked ? marked.parse(fullText) : escapeHtml(fullText);
     }
 
     function abortCurrentRequest() {
@@ -1438,15 +1486,16 @@ Retorne APENAS um array JSON válido neste formato exato, sem markdown:
           `;
         } else {
           const parsed = window.marked ? marked.parse(m.text || '') : escapeHtml(m.text || '');
-          bodyHtml = `<div class="markdown-body leading-[1.68]">${parsed}${m.isStreaming ? '<span class="stream-cursor"></span>' : ''}</div>`;
+          bodyHtml = `<div id="bubble-${m.id}" class="markdown-body leading-[1.68]">${parsed}${m.isStreaming ? '<span class="stream-cursor"></span>' : ''}</div>`;
         }
 
         const slideCard = m.slides ? buildSlideCarouselHTML(m) : '';
         const imageCard = m.imageSrc ? buildNanoBananaCardHTML(m) : '';
+        const videoCard = m.videoSrc ? buildVideoCardHTML(m) : '';
         const prevPrompt = getPreviousUserText(chat.messages, idx);
 
         return `
-          <div class="group flex items-start gap-3.5 msg-animate">
+          <div id="message-${m.id}" class="group flex items-start gap-3.5 msg-animate">
             <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-500 via-indigo-500 to-purple-500 text-white flex items-center justify-center flex-shrink-0 mt-0.5 shadow-sm">
               <i class="ph-bold ph-sparkle text-sm"></i>
             </div>
@@ -1454,9 +1503,10 @@ Retorne APENAS um array JSON válido neste formato exato, sem markdown:
               ${bodyHtml}
               ${slideCard}
               ${imageCard}
+              ${videoCard}
               ${!m.isStreaming && !m.isLoading ? `
                 <div class="flex items-center gap-1.5 mt-2.5 opacity-80 sm:opacity-0 group-hover:opacity-100 spring-transition">
-                  <button onclick="copyString(this, decodeURIComponent('${encodeURIComponent(m.text || '')}'))" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5 spring-transition">
+                  <button onclick="speakTextSafely(decodeURIComponent('${encodeURIComponent(m.text || '')}'), document.getElementById('message-${m.id}'))" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] text-slate-500 hover:text-indigo-500"><i class="ph ph-speaker-high"></i><span>Ouvir</span></button><button onclick="copyString(this, decodeURIComponent('${encodeURIComponent(m.text || '')}')) class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5 spring-transition">
                     <i class="ph ph-copy text-sm"></i><span>Copiar</span>
                   </button>
                   <button onclick="submitPrompt(decodeURIComponent('${encodeURIComponent(prevPrompt)}'), '${m.mode || 'chat'}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5 spring-transition">
