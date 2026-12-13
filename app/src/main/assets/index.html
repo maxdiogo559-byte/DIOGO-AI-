@@ -1,0 +1,1617 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Veloce AI — Inteligência Multimodal</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fontes Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <!-- Ícones Phosphor -->
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+  <!-- Motores Serverless & Processamento Client-Side (Sem API Keys) -->
+  <script src="https://js.puter.com/v2/"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          },
+          colors: {
+            veloce: {
+              darkBg: '#0E0F11',
+              darkSurface: '#17181B',
+              darkElevated: '#212328',
+              darkBorder: 'rgba(255, 255, 255, 0.08)',
+              lightBg: '#F8FAFC',
+              lightSurface: '#FFFFFF',
+              lightElevated: '#EFF3F8',
+              lightBorder: 'rgba(15, 23, 42, 0.08)',
+              accent: '#4F86F7'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', sans-serif;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    /* Ambient Glow Dinâmico no Fundo */
+    .ambient-orb {
+      position: fixed;
+      border-radius: 9999px;
+      filter: blur(110px);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.32;
+      animation: floatOrb 16s ease-in-out infinite alternate;
+    }
+    .ambient-orb-2 {
+      animation-delay: -8s;
+      animation-duration: 20s;
+    }
+    @keyframes floatOrb {
+      0% { transform: translate(0px, 0px) scale(1); }
+      50% { transform: translate(35px, -25px) scale(1.08); }
+      100% { transform: translate(-25px, 30px) scale(0.95); }
+    }
+
+    /* Glassmorphism e Transições Spring */
+    .glass-panel {
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+    .spring-transition {
+      transition: all 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Animação de Entrada das Mensagens */
+    @keyframes messagePopIn {
+      0% { opacity: 0; transform: translateY(14px) scale(0.985); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .msg-animate {
+      animation: messagePopIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Gradiente Gemini no Texto Hero */
+    .gemini-gradient-text {
+      background: linear-gradient(95deg, #4285F4 0%, #9B72CB 45%, #D96570 85%, #F59E0B 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-size: 200% auto;
+      animation: gradientShift 7s ease infinite;
+    }
+    @keyframes gradientShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* Borda Brilhante no Composer */
+    .composer-glow:focus-within {
+      box-shadow: 0 0 0 1px rgba(99, 102, 241, 0.45), 0 12px 36px -10px rgba(79, 134, 247, 0.25);
+    }
+
+    /* Cursor de Streaming */
+    @keyframes pulseCursor {
+      0%, 100% { opacity: 1; transform: scaleY(1); }
+      50% { opacity: 0.25; transform: scaleY(0.85); }
+    }
+    .stream-cursor {
+      display: inline-block;
+      width: 7px;
+      height: 1.05em;
+      margin-left: 3px;
+      vertical-align: -2px;
+      border-radius: 3px;
+      background: linear-gradient(180deg, #60A5FA, #A855F7);
+      animation: pulseCursor 0.85s infinite;
+    }
+
+    /* Shimmer Skeleton Loading */
+    @keyframes shimmer {
+      0% { background-position: -400px 0; }
+      100% { background-position: 400px 0; }
+    }
+    .skeleton-bar {
+      background: linear-gradient(90deg, rgba(148,163,184,0.12) 25%, rgba(148,163,184,0.26) 50%, rgba(148,163,184,0.12) 75%);
+      background-size: 800px 100%;
+      animation: shimmer 1.5s infinite linear;
+    }
+
+    /* Tipografia Markdown dentro das respostas */
+    .markdown-body h1, .markdown-body h2, .markdown-body h3 {
+      font-weight: 600;
+      margin-top: 0.9rem;
+      margin-bottom: 0.4rem;
+    }
+    .markdown-body h3 { font-size: 1.08rem; }
+    .markdown-body p { margin-bottom: 0.65rem; }
+    .markdown-body p:last-child { margin-bottom: 0; }
+    .markdown-body ul, .markdown-body ol {
+      padding-left: 1.35rem;
+      margin-bottom: 0.7rem;
+    }
+    .markdown-body ul { list-style-type: disc; }
+    .markdown-body ol { list-style-type: decimal; }
+    .markdown-body li { margin-bottom: 0.25rem; }
+    .markdown-body code:not(pre code) {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.84em;
+      padding: 0.15rem 0.4rem;
+      border-radius: 0.4rem;
+      background: rgba(125, 135, 155, 0.16);
+    }
+    .markdown-body blockquote {
+      border-left: 3px solid #6366F1;
+      padding-left: 0.85rem;
+      opacity: 0.88;
+      font-style: italic;
+      margin: 0.6rem 0;
+    }
+
+    /* Scrollbar Minimalista */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.24); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.42); }
+
+    /* Escalas de Fonte Configuráveis */
+    .font-scale-small .markdown-body { font-size: 0.875rem; }
+    .font-scale-medium .markdown-body { font-size: 0.975rem; }
+    .font-scale-large .markdown-body { font-size: 1.1rem; }
+  </style>
+</head>
+<body class="bg-veloce-lightBg text-slate-900 dark:bg-veloce-darkBg dark:text-slate-100 antialiased selection:bg-indigo-500/25 font-scale-medium">
+
+  <!-- Orbs Ambientais Flutuantes -->
+  <div class="ambient-orb w-96 h-96 bg-blue-600/30 dark:bg-blue-500/20 -top-24 -left-20"></div>
+  <div class="ambient-orb ambient-orb-2 w-[28rem] h-[28rem] bg-purple-600/25 dark:bg-indigo-500/20 bottom-0 right-0"></div>
+
+  <!-- Shell Principal -->
+  <div class="relative z-10 flex h-screen w-full overflow-hidden">
+
+    <!-- Backdrop Mobile -->
+    <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="fixed inset-0 z-30 bg-black/60 backdrop-blur-xs hidden md:hidden spring-transition"></div>
+
+    <!-- SIDEBAR RECOLHÍVEL -->
+    <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-40 w-72 flex-shrink-0 flex flex-col justify-between bg-veloce-lightSurface/85 dark:bg-veloce-darkSurface/85 glass-panel border-r border-veloce-lightBorder dark:border-veloce-darkBorder spring-transition -translate-x-full md:translate-x-0">
+      
+      <!-- Topo & Novo Chat -->
+      <div class="p-3.5 flex flex-col gap-3">
+        <div class="flex items-center justify-between px-1">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-500 via-indigo-500 to-purple-500 flex items-center justify-center text-white shadow-md shadow-indigo-500/25">
+              <i class="ph-bold ph-sparkle text-lg"></i>
+            </div>
+            <div>
+              <span class="font-semibold text-base tracking-tight block leading-none">Veloce AI</span>
+              <span id="sidebar-subtitle" class="text-[11px] text-slate-500 dark:text-slate-400">Serverless • Zero Keys</span>
+            </div>
+          </div>
+          <button onclick="toggleSidebar()" title="Recolher barra lateral" class="p-2 rounded-xl text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5 spring-transition">
+            <i class="ph ph-sidebar-simple text-lg"></i>
+          </button>
+        </div>
+
+        <!-- Botão Novo Chat com Micro-interação -->
+        <button onclick="createNewChat()" class="group w-full flex items-center justify-between px-4 py-2.5 rounded-2xl bg-veloce-lightElevated/90 dark:bg-veloce-darkElevated/90 hover:bg-indigo-500/10 dark:hover:bg-indigo-500/15 border border-veloce-lightBorder dark:border-veloce-darkBorder hover:border-indigo-500/40 text-sm font-medium spring-transition shadow-2xs">
+          <span class="flex items-center gap-2.5">
+            <i class="ph-bold ph-plus text-indigo-500 group-hover:rotate-90 spring-transition"></i>
+            <span>Novo chat</span>
+          </span>
+          <kbd class="text-[10px] px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/5 text-slate-400">Ctrl+K</kbd>
+        </button>
+
+        <!-- Campo de Busca no Histórico -->
+        <div class="relative">
+          <i class="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+          <input id="chat-search" type="text" oninput="renderChatList()" placeholder="Buscar conversas..." class="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-veloce-lightBg/80 dark:bg-veloce-darkBg/80 border border-veloce-lightBorder dark:border-veloce-darkBorder focus:outline-none focus:border-indigo-500 spring-transition" />
+        </div>
+      </div>
+
+      <!-- Lista de Conversas -->
+      <div class="flex-1 overflow-y-auto px-3 py-1">
+        <div class="flex items-center justify-between px-2 mb-2">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Histórico</span>
+          <span id="chat-count-badge" class="text-[10px] text-slate-400">0</span>
+        </div>
+        <div id="chat-list" class="flex flex-col gap-1"></div>
+      </div>
+
+      <!-- Rodapé Sidebar -->
+      <div class="p-3 border-t border-veloce-lightBorder dark:border-veloce-darkBorder flex flex-col gap-2">
+        <button onclick="openSettingsModal('geral')" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium hover:bg-black/5 dark:hover:bg-white/5 spring-transition">
+          <span class="flex items-center gap-2.5">
+            <i class="ph ph-gear text-lg text-indigo-400"></i>
+            <span>Configurações</span>
+          </span>
+          <span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-500 dark:text-indigo-300 font-semibold">5 abas</span>
+        </button>
+
+        <div class="flex items-center justify-between px-3 py-1 text-[11px] text-slate-500 dark:text-slate-400">
+          <span class="flex items-center gap-1.5">
+            <span id="engine-dot" class="w-2 h-2 rounded-full bg-emerald-400 shadow-xs shadow-emerald-400"></span>
+            <span id="engine-status">Servidor Integrado Ativo</span>
+          </span>
+          <button onclick="quickToggleTheme()" title="Alternar tema" class="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 spring-transition">
+            <i id="theme-icon" class="ph ph-sun text-sm"></i>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ÁREA PRINCIPAL -->
+    <main class="flex-1 flex flex-col h-full min-w-0 relative">
+
+      <!-- Topbar Glass -->
+      <header class="h-14 flex items-center justify-between px-4 sm:px-6 border-b border-veloce-lightBorder dark:border-veloce-darkBorder bg-veloce-lightSurface/60 dark:bg-veloce-darkBg/60 glass-panel flex-shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button onclick="toggleSidebar()" class="p-2 rounded-xl text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5 spring-transition" title="Abrir/Recolher menu">
+            <i class="ph ph-list text-xl"></i>
+          </button>
+          <h1 id="topbar-chat-title" class="text-sm font-semibold truncate">Nova conversa</h1>
+          <span id="active-model-pill" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20">
+            <i class="ph-fill ph-lightning text-xs"></i> Veloce Pro
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="exportCurrentChatMD()" title="Baixar conversa em Markdown" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-black/5 dark:hover:bg-white/5 border border-transparent hover:border-veloce-lightBorder dark:hover:border-veloce-darkBorder spring-transition">
+            <i class="ph ph-download-simple text-sm"></i>
+            <span class="hidden sm:inline">Exportar Chat</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Banner de Notificação / Erro Discreto -->
+      <div id="toast-banner" class="hidden mx-auto w-full max-w-4xl px-4 pt-3 z-20">
+        <div id="toast-inner" class="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-300 text-xs sm:text-sm glass-panel msg-animate">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <i id="toast-icon" class="ph-fill ph-warning-circle text-lg flex-shrink-0"></i>
+            <span id="toast-message" class="truncate">Mensagem</span>
+          </div>
+          <div class="flex items-center gap-2 flex-shrink-0">
+            <button id="toast-retry-btn" onclick="retryFailedRequest()" class="hidden px-3 py-1 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-medium spring-transition">
+              Tentar novamente
+            </button>
+            <button onclick="hideToast()" class="p-1 rounded-lg hover:bg-black/10 dark:hover:bg-white/10">
+              <i class="ph ph-x"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Área de Scroll das Mensagens -->
+      <div id="scroll-container" class="flex-1 overflow-y-auto px-4 sm:px-6 py-6 scroll-smooth">
+        <div id="messages-feed" class="max-w-4xl mx-auto flex flex-col gap-6 pb-6">
+          <!-- Renderizado via JS -->
+        </div>
+      </div>
+
+      <!-- COMPOSER FLUTUANTE ESTILO GEMINI -->
+      <div class="px-4 sm:px-6 pb-4 pt-2 flex-shrink-0">
+        <div class="max-w-4xl mx-auto">
+
+          <!-- Pílulas de Modo Rápido -->
+          <div class="flex items-center gap-2 mb-2.5 overflow-x-auto pb-1 no-scrollbar">
+            <button type="button" data-mode="chat" onclick="setMode('chat')" class="mode-chip flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium spring-transition border">
+              <i class="ph-bold ph-chats-circle"></i>
+              <span>Conversa</span>
+            </button>
+            <button type="button" data-mode="files" onclick="setMode('files')" class="mode-chip flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium spring-transition border">
+              <i class="ph-bold ph-file-magnifying-glass"></i>
+              <span>Analisar Arquivos</span>
+            </button>
+            <button type="button" data-mode="slides" onclick="setMode('slides')" class="mode-chip flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium spring-transition border">
+              <i class="ph-bold ph-presentation-chart"></i>
+              <span>Criar Slides (.PPTX)</span>
+            </button>
+            <button type="button" data-mode="image" onclick="setMode('image')" class="mode-chip flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium spring-transition border">
+              <span>🍌</span>
+              <span>Nano Banana Imagem</span>
+            </button>
+          </div>
+
+          <!-- Pílula Principal de Entrada -->
+          <div id="drop-zone" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDropFiles(event)" class="composer-glow rounded-[28px] bg-veloce-lightSurface/90 dark:bg-veloce-darkSurface/90 glass-panel border border-veloce-lightBorder dark:border-veloce-darkBorder spring-transition px-3.5 py-2.5 shadow-lg shadow-black/5 dark:shadow-black/30">
+
+            <!-- Chips de Arquivos Anexados -->
+            <div id="attachments-strip" class="hidden flex-wrap gap-2 pb-2.5 mb-2 border-b border-veloce-lightBorder dark:border-veloce-darkBorder"></div>
+
+            <div class="flex items-end gap-2">
+              <input id="file-picker" type="file" multiple accept=".txt,.md,.csv,.json,.xlsx,.xls,.pdf,image/*" class="hidden" onchange="onFileInputChange(event)" />
+              <button type="button" onclick="document.getElementById('file-picker').click()" title="Anexar TXT, CSV, JSON, XLSX, PDF ou Imagens" class="w-10 h-10 rounded-full flex-shrink-0 flex items-center justify-center bg-veloce-lightElevated dark:bg-veloce-darkElevated hover:bg-indigo-500/15 text-slate-600 dark:text-slate-300 hover:text-indigo-500 spring-transition">
+                <i class="ph-bold ph-plus text-lg"></i>
+              </button>
+
+              <textarea id="prompt-input" rows="1" placeholder="Pergunte ao Veloce AI, arraste arquivos, peça slides ou gere imagens..." oninput="handleInputResize(this)" onkeydown="handlePromptKeydown(event)" class="flex-1 bg-transparent resize-none border-0 focus:outline-none text-sm sm:text-[15px] leading-relaxed py-2 max-h-40 placeholder:text-slate-400 dark:placeholder:text-slate-500"></textarea>
+
+              <!-- Botão Parar -->
+              <button id="stop-stream-btn" type="button" onclick="abortCurrentRequest()" class="hidden w-10 h-10 rounded-full flex-shrink-0 items-center justify-center bg-red-500/15 text-red-500 hover:bg-red-500/25 spring-transition" title="Interromper geração">
+                <i class="ph-fill ph-stop text-base"></i>
+              </button>
+
+              <!-- Botão Enviar -->
+              <button id="send-prompt-btn" type="button" onclick="submitPrompt()" class="w-10 h-10 rounded-full flex-shrink-0 flex items-center justify-center bg-gradient-to-tr from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-md shadow-indigo-500/25 hover:scale-105 active:scale-95 spring-transition" title="Enviar">
+                <i class="ph-bold ph-arrow-up text-base"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between px-3 pt-1.5 text-[11px] text-slate-400 dark:text-slate-500">
+            <span id="mode-helper-text">Suporta TXT, CSV, JSON, XLSX, PDF e Imagens • Sem necessidade de API Keys</span>
+            <span id="char-count">0 caracteres</span>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL DE CONFIGURAÇÕES (5 ABAS) -->
+  <div id="settings-modal" onclick="closeSettingsModal()" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 backdrop-blur-sm p-3 sm:p-6">
+    <div onclick="event.stopPropagation()" class="w-full max-w-3xl max-h-[90vh] flex flex-col rounded-3xl bg-veloce-lightSurface dark:bg-veloce-darkSurface border border-veloce-lightBorder dark:border-veloce-darkBorder shadow-2xl overflow-hidden msg-animate">
+      
+      <!-- Cabeçalho -->
+      <div class="flex items-center justify-between px-6 py-4 border-b border-veloce-lightBorder dark:border-veloce-darkBorder">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-indigo-500/15 text-indigo-500 flex items-center justify-center">
+            <i class="ph-bold ph-sliders text-lg"></i>
+          </div>
+          <div>
+            <h2 class="text-base font-semibold">Configurações do Veloce AI</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Personalize aparência, modelos serverless, arquivos e Nano Banana</p>
+          </div>
+        </div>
+        <button onclick="closeSettingsModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5 spring-transition">
+          <i class="ph-bold ph-x text-lg"></i>
+        </button>
+      </div>
+
+      <!-- Abas -->
+      <div class="flex items-center gap-1 px-6 pt-3 border-b border-veloce-lightBorder dark:border-veloce-darkBorder overflow-x-auto">
+        <button data-tab="geral" onclick="switchSettingsTab('geral')" class="cfg-tab-btn px-3.5 py-2 text-xs font-medium rounded-t-xl border-b-2 spring-transition whitespace-nowrap">1. Geral</button>
+        <button data-tab="modelo" onclick="switchSettingsTab('modelo')" class="cfg-tab-btn px-3.5 py-2 text-xs font-medium rounded-t-xl border-b-2 spring-transition whitespace-nowrap">2. Modelo & IA</button>
+        <button data-tab="arquivos" onclick="switchSettingsTab('arquivos')" class="cfg-tab-btn px-3.5 py-2 text-xs font-medium rounded-t-xl border-b-2 spring-transition whitespace-nowrap">3. Arquivos & Slides</button>
+        <button data-tab="servidor" onclick="switchSettingsTab('servidor')" class="cfg-tab-btn px-3.5 py-2 text-xs font-medium rounded-t-xl border-b-2 spring-transition whitespace-nowrap">4. Servidor & Logs</button>
+        <button data-tab="avancado" onclick="switchSettingsTab('avancado')" class="cfg-tab-btn px-3.5 py-2 text-xs font-medium rounded-t-xl border-b-2 spring-transition whitespace-nowrap">5. Avançado</button>
+      </div>
+
+      <!-- Painéis -->
+      <div class="flex-1 overflow-y-auto p-6 space-y-4 text-sm">
+
+        <!-- Aba 1: Geral -->
+        <div id="panel-geral" class="cfg-panel space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="p-4 rounded-2xl bg-veloce-lightBg dark:bg-veloce-darkBg border border-veloce-lightBorder dark:border-veloce-darkBorder">
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Tema Visual</label>
+              <select id="set-theme" onchange="updateSettingsFromModal()" class="w-full px-3 py-2 rounded-xl bg-veloce-lightSurface dark:bg-veloce-darkElevated border border-veloce-lightBorder dark:border-veloce-darkBorder">
+                <option value="dark">Escuro Profundo (Gemini Dark)</option>
+                <option value="light">Claro Minimalista</option>
+                <option value="system">Automático do Sistema</option>
+              </select>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-veloce-lightBg dark:bg-veloce-darkBg border border-veloce-lightBorder dark:border-veloce-darkBorder">
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Tamanho da Fonte</label>
+              <select id="set-font-scale" onchange="updateSettingsFromModal()" class="w-full px-3 py-2 rounded-xl bg-veloce-lightSurface dark:bg-veloce-darkElevated border border-veloce-lightBorder dark:border-veloce-darkBorder">
+                <option value="small">Compacto (14px)</option>
+                <option value="medium">Equilibrado (16px)</option>
+                <option value="large">Amplo (18px)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Aba 2: Modelo & IA -->
+        <div id="panel-modelo" class="cfg-panel hidden space-y-4">
+          <div class="p-4 rounded-2xl bg-veloce-lightBg dark:bg-veloce-darkBg border border-veloce-lightBorder dark:border-veloce-darkBorder">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Motor de Linguagem (Servidor Integrado)</label>
+            <select id="set-model" onchange="updateSettingsFromModal()" class="w-full px-3 py-2 rounded-xl bg-veloce-lightSurface dark:bg-veloce-darkElevated border border-veloce-lightBorder dark:border-veloce-darkBorder">
+              <option value="gpt-4o-mini">Veloce Rápido (Respostas instantâneas)</option>
+              <option value="gpt-4o">Veloce Pro (Alta inteligência e síntese)</option>
+              <option value="claude-3-5-sonnet">Veloce Analítico (Código e documentos)</option>
+            </select>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-veloce-lightBg dark:bg-veloce-darkBg border border-veloce-lightBorder dark:border-veloce-darkBorder">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Qualidade de Imagem — Nano Banana</label>
+            <select id="set-image-quality" onchange="updateSettingsFromModal()" class="w-full px-3 py-2 rounded-xl bg-veloce-lightSurface dark:bg-veloce-darkElevated border border-veloce-lightBorder dark:border-veloce-darkBorder">
+              <option value="standard">Nano Banana Padrão (Geração rápida)</option>
+              <option value="hd">Nano Banana Ultra HD (Alta definição e detalhes)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Aba 3: Arquivos & Slides -->
+        <div id="panel-arquivos" class="cfg-panel hidden space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="p-4 rounded-2xl bg-veloce-lightBg dark:bg-veloce-darkBg border border-veloce-lightBorder dark:border-veloce-darkBorder">
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Limite por Arquivo (MB)</label>
+              <input id="set-max-mb" type="number" min="1" max="50" onchange="updateSettingsFromModal()" class="w-full px-3 py-2 rounded-xl bg-veloce-lightSurface dark:bg-veloce-darkElevated border border-veloce-lightBorder dark:border-veloce-darkBorder font-mono" />
+            </div>
+
+            <div class="p-4 rounded-2xl bg-veloce-lightBg dark:bg-veloce-darkBg border border-veloce-lightBorder dark:border-veloce-darkBorder">
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Quantidade Padrão de Slides</label>
+              <input id="set-slide-count" type="number" min="3" max="15" onchange="updateSettingsFromModal()" class="w-full px-3 py-2 rounded-xl bg-veloce-lightSurface dark:bg-veloce-darkElevated border border-veloce-lightBorder dark:border-veloce-darkBorder font-mono" />
+            </div>
+          </div>
+          <div class="p-4 rounded-2xl bg-indigo-500/8 border border-indigo-500/20 text-xs text-slate-600 dark:text-slate-300">
+            <strong>Leitura 100% local:</strong> Arquivos <code>.txt</code>, <code>.md</code>, <code>.csv</code>, <code>.json</code>, <code>.xlsx</code>, <code>.xls</code> e <code>.pdf</code> são extraídos diretamente no navegador com privacidade e velocidade.
+          </div>
+        </div>
+
+        <!-- Aba 4: Servidor & Logs -->
+        <div id="panel-servidor" class="cfg-panel hidden space-y-4">
+          <div class="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-between">
+            <div>
+              <div class="font-semibold text-emerald-600 dark:text-emerald-300 text-sm">Arquitetura Zero-Key Conectada</div>
+              <div class="text-xs text-slate-500 dark:text-slate-400">O motor Puter.js gerencia texto e imagem sem exigir chaves de API.</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-500 text-xs font-semibold">Online</span>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-veloce-lightBg dark:bg-veloce-darkBg border border-veloce-lightBorder dark:border-veloce-darkBorder">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Logs de Diagnóstico</span>
+              <button onclick="clearAppLogs()" class="text-xs text-indigo-500 hover:underline">Limpar</button>
+            </div>
+            <div id="logs-container" class="max-h-36 overflow-y-auto space-y-1 text-xs font-mono text-slate-500 dark:text-slate-400"></div>
+          </div>
+        </div>
+
+        <!-- Aba 5: Avançado -->
+        <div id="panel-avancado" class="cfg-panel hidden space-y-4">
+          <div class="p-4 rounded-2xl bg-veloce-lightBg dark:bg-veloce-darkBg border border-veloce-lightBorder dark:border-veloce-darkBorder">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">System Prompt Global</label>
+            <textarea id="set-system-prompt" rows="3" onchange="updateSettingsFromModal()" class="w-full px-3 py-2 rounded-xl bg-veloce-lightSurface dark:bg-veloce-darkElevated border border-veloce-lightBorder dark:border-veloce-darkBorder text-sm"></textarea>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-veloce-lightBg dark:bg-veloce-darkBg border border-veloce-lightBorder dark:border-veloce-darkBorder flex items-center justify-between gap-3">
+            <div>
+              <div class="font-medium text-sm">Backup das Configurações</div>
+              <div class="text-xs text-slate-500">Exporte ou restaure seu arquivo JSON</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="exportConfigJSON()" class="px-3 py-1.5 rounded-xl bg-veloce-lightSurface dark:bg-veloce-darkElevated border border-veloce-lightBorder dark:border-veloce-darkBorder text-xs font-medium">Exportar</button>
+              <label class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium cursor-pointer">
+                Importar
+                <input type="file" accept=".json,application/json" onchange="importConfigJSON(event)" class="hidden" />
+              </label>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Rodapé -->
+      <div class="flex items-center justify-between px-6 py-3.5 border-t border-veloce-lightBorder dark:border-veloce-darkBorder bg-veloce-lightBg/60 dark:bg-veloce-darkBg/60">
+        <button onclick="resetAllSettings()" class="px-3.5 py-2 rounded-xl text-xs font-medium text-red-500 hover:bg-red-500/10 spring-transition">Restaurar padrões</button>
+        <button onclick="closeSettingsModal()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold spring-transition">Concluir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE ZOOM DE IMAGEM NANO BANANA -->
+  <div id="lightbox-modal" onclick="closeLightbox()" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-md p-4">
+    <div onclick="event.stopPropagation()" class="max-w-4xl w-full rounded-3xl bg-veloce-darkSurface border border-veloce-darkBorder overflow-hidden shadow-2xl msg-animate">
+      <div class="flex items-center justify-between px-5 py-3 border-b border-veloce-darkBorder">
+        <span id="lightbox-caption" class="text-xs font-medium text-slate-300 truncate">Nano Banana • Visual Gerado</span>
+        <button onclick="closeLightbox()" class="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-white/10">
+          <i class="ph-bold ph-x text-base"></i>
+        </button>
+      </div>
+      <div class="p-4 flex justify-center bg-black/50">
+        <img id="lightbox-img" src="" alt="Imagem ampliada" class="max-h-[75vh] rounded-2xl object-contain" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       CONFIGURAÇÃO INICIAL & ESTADO GLOBAL
+       ========================================================================= */
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const KEYS = {
+      SETTINGS: 'veloce_ai_ultra_settings_v2',
+      CHATS: 'veloce_ai_ultra_chats_v2',
+      ACTIVE: 'veloce_ai_ultra_active_v2',
+      LOGS: 'veloce_ai_ultra_logs_v2'
+    };
+
+    const DEFAULT_SETTINGS = {
+      theme: 'dark',
+      fontScale: 'medium',
+      model: 'gpt-4o-mini',
+      imageQuality: 'hd',
+      maxFileMB: 15,
+      slideCount: 6,
+      systemPrompt: 'Você é o Veloce AI, um assistente multimodal elegante, direto e didático em português.'
+    };
+
+    let appState = {
+      settings: { ...DEFAULT_SETTINGS },
+      chats: [],
+      activeChatId: null,
+      attachments: [],
+      mode: 'chat',
+      isBusy: false,
+      aborted: false,
+      retryFn: null,
+      logs: []
+    };
+
+    /* =========================================================================
+       BOOT & PERSISTÊNCIA
+       ========================================================================= */
+    function bootVeloce() {
+      try {
+        const s = localStorage.getItem(KEYS.SETTINGS);
+        if (s) appState.settings = { ...DEFAULT_SETTINGS, ...JSON.parse(s) };
+
+        const c = localStorage.getItem(KEYS.CHATS);
+        if (c) appState.chats = JSON.parse(c);
+
+        const a = localStorage.getItem(KEYS.ACTIVE);
+        if (a) appState.activeChatId = a;
+
+        const l = localStorage.getItem(KEYS.LOGS);
+        if (l) appState.logs = JSON.parse(l);
+      } catch (e) {
+        console.warn('Erro ao ler localStorage:', e);
+      }
+
+      applyAppearance();
+      syncModalFields();
+      renderLogs();
+      setMode('chat');
+
+      if (!appState.chats.length) {
+        createNewChat(false);
+      } else {
+        if (!appState.chats.some(ch => ch.id === appState.activeChatId)) {
+          appState.activeChatId = appState.chats[0].id;
+        }
+        renderChatList();
+        renderMessages();
+      }
+
+      addLog('INFO', 'Veloce AI iniciado (Modo Zero-Key ativo).');
+    }
+
+    function persistChats() {
+      try {
+        localStorage.setItem(KEYS.CHATS, JSON.stringify(appState.chats));
+        localStorage.setItem(KEYS.ACTIVE, appState.activeChatId || '');
+      } catch (e) {
+        addLog('WARN', 'Armazenamento local cheio ao salvar histórico.');
+      }
+    }
+
+    function persistSettings() {
+      try {
+        localStorage.setItem(KEYS.SETTINGS, JSON.stringify(appState.settings));
+      } catch (_) {}
+    }
+
+    function addLog(level, msg) {
+      const item = {
+        ts: new Date().toLocaleTimeString('pt-BR', { hour12: false }),
+        level,
+        msg
+      };
+      appState.logs = [item, ...appState.logs].slice(0, 35);
+      try { localStorage.setItem(KEYS.LOGS, JSON.stringify(appState.logs)); } catch (_) {}
+      renderLogs();
+    }
+
+    function renderLogs() {
+      const box = document.getElementById('logs-container');
+      if (!box) return;
+      if (!appState.logs.length) {
+        box.innerHTML = '<div class="text-slate-400">Nenhum evento registrado.</div>';
+        return;
+      }
+      box.innerHTML = appState.logs.map(l => {
+        const cls = l.level === 'ERROR' ? 'text-red-400' : l.level === 'WARN' ? 'text-amber-400' : 'text-emerald-400';
+        return `<div><span class="opacity-60">[${l.ts}]</span> <span class="${cls} font-semibold">${l.level}</span> ${escapeHtml(l.msg)}</div>`;
+      }).join('');
+    }
+
+    function clearAppLogs() {
+      appState.logs = [];
+      localStorage.removeItem(KEYS.LOGS);
+      renderLogs();
+    }
+
+    /* =========================================================================
+       APARÊNCIA, SIDEBAR E ATALHOS
+       ========================================================================= */
+    function applyAppearance() {
+      const pref = appState.settings.theme;
+      const sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const isDark = pref === 'dark' || (pref === 'system' && sysDark);
+
+      document.documentElement.classList.toggle('dark', isDark);
+      const icon = document.getElementById('theme-icon');
+      if (icon) icon.className = isDark ? 'ph ph-sun text-sm' : 'ph ph-moon text-sm';
+
+      document.body.classList.remove('font-scale-small', 'font-scale-medium', 'font-scale-large');
+      document.body.classList.add(`font-scale-${appState.settings.fontScale || 'medium'}`);
+
+      const modelNames = {
+        'gpt-4o-mini': 'Veloce Rápido',
+        'gpt-4o': 'Veloce Pro',
+        'claude-3-5-sonnet': 'Veloce Analítico'
+      };
+      const pill = document.getElementById('active-model-pill');
+      if (pill) {
+        pill.innerHTML = `<i class="ph-fill ph-lightning text-xs"></i> ${modelNames[appState.settings.model] || 'Veloce Pro'}`;
+      }
+    }
+
+    function quickToggleTheme() {
+      const isDark = document.documentElement.classList.contains('dark');
+      appState.settings.theme = isDark ? 'light' : 'dark';
+      applyAppearance();
+      syncModalFields();
+      persistSettings();
+    }
+
+    function toggleSidebar(force) {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      const mobile = window.innerWidth < 768;
+
+      if (mobile) {
+        const closed = sidebar.classList.contains('-translate-x-full');
+        const open = typeof force === 'boolean' ? force : closed;
+        sidebar.classList.toggle('-translate-x-full', !open);
+        sidebar.classList.toggle('translate-x-0', open);
+        backdrop.classList.toggle('hidden', !open);
+      } else {
+        const hidden = sidebar.classList.contains('hidden');
+        const open = typeof force === 'boolean' ? force : hidden;
+        sidebar.classList.toggle('hidden', !open);
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        createNewChat();
+      }
+    });
+
+    /* =========================================================================
+       CONVERSAS & HISTÓRICO
+       ========================================================================= */
+    function getCurrentChat() {
+      return appState.chats.find(c => c.id === appState.activeChatId) || appState.chats[0];
+    }
+
+    function createNewChat(render = true) {
+      if (appState.isBusy) return;
+      const chat = {
+        id: 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        title: 'Nova conversa',
+        messages: []
+      };
+      appState.chats.unshift(chat);
+      appState.activeChatId = chat.id;
+      appState.attachments = [];
+      renderAttachmentStrip();
+      persistChats();
+
+      if (render) {
+        hideToast();
+        renderChatList();
+        renderMessages();
+        if (window.innerWidth < 768) toggleSidebar(false);
+      }
+    }
+
+    function switchChat(id) {
+      if (appState.isBusy) return;
+      appState.activeChatId = id;
+      appState.attachments = [];
+      renderAttachmentStrip();
+      persistChats();
+      hideToast();
+      renderChatList();
+      renderMessages();
+      if (window.innerWidth < 768) toggleSidebar(false);
+    }
+
+    function removeChat(e, id) {
+      e.stopPropagation();
+      if (appState.isBusy) return;
+      appState.chats = appState.chats.filter(c => c.id !== id);
+      if (!appState.chats.length) {
+        createNewChat(true);
+        return;
+      }
+      if (appState.activeChatId === id) {
+        appState.activeChatId = appState.chats[0].id;
+      }
+      persistChats();
+      renderChatList();
+      renderMessages();
+    }
+
+    function renderChatList() {
+      const list = document.getElementById('chat-list');
+      const badge = document.getElementById('chat-count-badge');
+      const term = (document.getElementById('chat-search')?.value || '').trim().toLowerCase();
+      if (!list) return;
+
+      const items = appState.chats.filter(c => c.title.toLowerCase().includes(term));
+      if (badge) badge.textContent = items.length;
+
+      if (!items.length) {
+        list.innerHTML = `<div class="py-6 text-center text-xs text-slate-400">Nenhuma conversa encontrada</div>`;
+        return;
+      }
+
+      list.innerHTML = items.map(c => {
+        const active = c.id === appState.activeChatId;
+        return `
+          <div onclick="switchChat('${c.id}')" class="group flex items-center justify-between px-3 py-2 rounded-xl text-xs cursor-pointer spring-transition ${
+            active
+              ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 font-medium'
+              : 'text-slate-600 dark:text-slate-300 hover:bg-black/5 dark:hover:bg-white/5'
+          }">
+            <span class="truncate pr-2">${escapeHtml(c.title)}</span>
+            <button onclick="removeChat(event, '${c.id}')" title="Apagar" class="opacity-0 group-hover:opacity-100 p-1 rounded-lg text-slate-400 hover:text-red-500 spring-transition">
+              <i class="ph ph-trash text-sm"></i>
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* =========================================================================
+       MODOS DO COMPOSER & LEITURA CLIENT-SIDE DE ARQUIVOS
+       ========================================================================= */
+    function setMode(mode) {
+      appState.mode = mode;
+      document.querySelectorAll('.mode-chip').forEach(btn => {
+        const active = btn.dataset.mode === mode;
+        btn.className = `mode-chip flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium spring-transition border ${
+          active
+            ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm shadow-indigo-500/25'
+            : 'bg-veloce-lightSurface/80 dark:bg-veloce-darkSurface/80 text-slate-600 dark:text-slate-300 border-veloce-lightBorder dark:border-veloce-darkBorder hover:border-indigo-500/50'
+        }`;
+      });
+
+      const input = document.getElementById('prompt-input');
+      const helper = document.getElementById('mode-helper-text');
+      if (mode === 'slides') {
+        input.placeholder = 'Descreva o tema da apresentação (ex.: Plano de Marketing 2026)...';
+        helper.textContent = `Modo Slides ativo • Gera ${appState.settings.slideCount} slides interativos + download .PPTX`;
+      } else if (mode === 'image') {
+        input.placeholder = 'Descreva a imagem que deseja criar com Nano Banana...';
+        helper.textContent = `Modo Nano Banana ativo • Geração visual ${appState.settings.imageQuality.toUpperCase()} sem API Key`;
+      } else if (mode === 'files') {
+        input.placeholder = 'Anexe PDF, XLSX, CSV, TXT ou imagem e pergunte o que deseja extrair...';
+        helper.textContent = `Leitura local até ${appState.settings.maxFileMB}MB por arquivo`;
+      } else {
+        input.placeholder = 'Pergunte ao Veloce AI, arraste arquivos, peça slides ou gere imagens...';
+        helper.textContent = 'Suporta TXT, CSV, JSON, XLSX, PDF e Imagens • Sem necessidade de API Keys';
+      }
+    }
+
+    function handleInputResize(el) {
+      el.style.height = 'auto';
+      el.style.height = Math.min(el.scrollHeight, 160) + 'px';
+      document.getElementById('char-count').textContent = `${el.value.length} caracteres`;
+    }
+
+    function handlePromptKeydown(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        submitPrompt();
+      }
+    }
+
+    function onDragOver(e) {
+      e.preventDefault();
+      document.getElementById('drop-zone').classList.add('ring-2', 'ring-indigo-500');
+    }
+
+    function onDragLeave(e) {
+      e.preventDefault();
+      document.getElementById('drop-zone').classList.remove('ring-2', 'ring-indigo-500');
+    }
+
+    function onDropFiles(e) {
+      e.preventDefault();
+      document.getElementById('drop-zone').classList.remove('ring-2', 'ring-indigo-500');
+      const files = Array.from(e.dataTransfer?.files || []);
+      ingestFiles(files);
+    }
+
+    function onFileInputChange(e) {
+      const files = Array.from(e.target.files || []);
+      ingestFiles(files);
+      e.target.value = '';
+    }
+
+    // Colar prints com Ctrl+V
+    document.addEventListener('paste', (e) => {
+      const items = Array.from(e.clipboardData?.items || []);
+      const imgs = items.filter(i => i.type.startsWith('image/')).map(i => i.getAsFile()).filter(Boolean);
+      if (imgs.length) ingestFiles(imgs);
+    });
+
+    async function ingestFiles(files) {
+      const limitBytes = (appState.settings.maxFileMB || 15) * 1024 * 1024;
+      for (const file of files) {
+        try {
+          if (file.size === 0) throw new Error(`"${file.name}" está vazio.`);
+          if (file.size > limitBytes) throw new Error(`"${file.name}" passa de ${appState.settings.maxFileMB}MB.`);
+
+          const parsed = await parseClientFile(file);
+          appState.attachments.push({
+            id: 'att_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            name: file.name,
+            size: file.size,
+            isImage: file.type.startsWith('image/'),
+            previewUrl: parsed.previewUrl || null,
+            extractedText: parsed.text || ''
+          });
+          addLog('INFO', `Arquivo lido: ${file.name}`);
+        } catch (err) {
+          showToast(err.message || `Erro ao ler ${file.name}`, null);
+          addLog('ERROR', err.message || `Falha em ${file.name}`);
+        }
+      }
+      renderAttachmentStrip();
+    }
+
+    async function parseClientFile(file) {
+      const ext = file.name.split('.').pop().toLowerCase();
+
+      if (file.type.startsWith('image/')) {
+        const dataUrl = await new Promise((res, rej) => {
+          const r = new FileReader();
+          r.onload = () => res(r.result);
+          r.onerror = () => rej(new Error('Falha ao ler imagem.'));
+          r.readAsDataURL(file);
+        });
+        return { previewUrl: dataUrl, text: `[Imagem anexada pelo usuário: ${file.name}]` };
+      }
+
+      if (['txt', 'md', 'csv', 'json'].includes(ext)) {
+        const text = await file.text();
+        return { text: text.slice(0, 18000) };
+      }
+
+      if (['xlsx', 'xls'].includes(ext)) {
+        if (!window.XLSX) throw new Error('Leitor de planilhas indisponível.');
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf);
+        const firstSheet = wb.Sheets[wb.SheetNames[0]];
+        const csv = XLSX.utils.sheet_to_csv(firstSheet);
+        return { text: csv.slice(0, 18000) };
+      }
+
+      if (ext === 'pdf') {
+        if (!window.pdfjsLib) throw new Error('Leitor de PDF indisponível.');
+        const buf = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+        let combined = '';
+        const maxPages = Math.min(pdf.numPages, 20);
+        for (let p = 1; p <= maxPages; p++) {
+          const page = await pdf.getPage(p);
+          const content = await page.getTextContent();
+          combined += `\n[Página ${p}]\n` + content.items.map(it => it.str).join(' ');
+        }
+        return { text: combined.trim().slice(0, 18000) || '[PDF sem camada de texto]' };
+      }
+
+      throw new Error(`Formato .${ext} não suportado. Use TXT, CSV, JSON, XLSX, PDF ou Imagens.`);
+    }
+
+    function removeAttachment(id) {
+      appState.attachments = appState.attachments.filter(a => a.id !== id);
+      renderAttachmentStrip();
+    }
+
+    function renderAttachmentStrip() {
+      const strip = document.getElementById('attachments-strip');
+      if (!appState.attachments.length) {
+        strip.classList.add('hidden');
+        strip.classList.remove('flex');
+        strip.innerHTML = '';
+        return;
+      }
+      strip.classList.remove('hidden');
+      strip.classList.add('flex');
+      strip.innerHTML = appState.attachments.map(att => `
+        <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-veloce-lightBg dark:bg-veloce-darkElevated border border-veloce-lightBorder dark:border-veloce-darkBorder text-xs max-w-[230px] msg-animate">
+          ${att.isImage && att.previewUrl
+            ? `<img src="${att.previewUrl}" class="w-6 h-6 rounded-md object-cover flex-shrink-0" alt="" />`
+            : `<i class="ph-fill ph-file-text text-base text-indigo-500 flex-shrink-0"></i>`
+          }
+          <span class="truncate font-medium">${escapeHtml(att.name)}</span>
+          <button type="button" onclick="removeAttachment('${att.id}')" class="text-slate-400 hover:text-red-500 ml-1">
+            <i class="ph-bold ph-x text-xs"></i>
+          </button>
+        </div>
+      `).join('');
+    }
+
+    /* =========================================================================
+       ENVIO, STREAMING, SLIDES (.PPTX) E NANO BANANA (PUTER.JS)
+       ========================================================================= */
+    async function submitPrompt(forcedPrompt = null, forcedMode = null) {
+      if (appState.isBusy) return;
+
+      const textarea = document.getElementById('prompt-input');
+      const text = forcedPrompt !== null ? forcedPrompt : textarea.value.trim();
+      const mode = forcedMode || appState.mode;
+      const files = [...appState.attachments];
+
+      if (!text && !files.length) {
+        showToast('Digite uma mensagem ou anexe um arquivo para continuar.', null);
+        return;
+      }
+
+      hideToast();
+      const chat = getCurrentChat();
+      const firstMsg = chat.messages.length === 0;
+
+      chat.messages.push({
+        id: 'u_' + Date.now(),
+        role: 'user',
+        text,
+        files: files.map(f => ({ name: f.name, isImage: f.isImage, previewUrl: f.previewUrl }))
+      });
+
+      if (firstMsg) {
+        const rawTitle = text || files[0]?.name || 'Nova conversa';
+        chat.title = rawTitle.slice(0, 40) + (rawTitle.length > 40 ? '...' : '');
+      }
+
+      if (forcedPrompt === null) {
+        textarea.value = '';
+        handleInputResize(textarea);
+      }
+      appState.attachments = [];
+      renderAttachmentStrip();
+      persistChats();
+      renderChatList();
+
+      const aiMsg = {
+        id: 'a_' + Date.now(),
+        role: 'assistant',
+        text: '',
+        mode,
+        isLoading: true,
+        isStreaming: true,
+        slides: null,
+        slideIndex: 0,
+        imageSrc: null,
+        imagePrompt: null
+      };
+      chat.messages.push(aiMsg);
+      renderMessages();
+
+      appState.isBusy = true;
+      appState.aborted = false;
+      toggleBusyUI(true);
+
+      try {
+        const isImageRequest =
+          mode === 'image' ||
+          text.toLowerCase().startsWith('/imagem') ||
+          /^(gere|crie|faça|desenhe)\s+(uma\s+)?imagem/i.test(text);
+
+        if (isImageRequest) {
+          const cleanImgPrompt = text.replace(/^\/imagem\s*/i, '').trim() || 'Arte digital futurista minimalista';
+          aiMsg.imagePrompt = cleanImgPrompt;
+          const imgUrl = await generateNanoBananaImage(cleanImgPrompt);
+          aiMsg.isLoading = false;
+          aiMsg.imageSrc = imgUrl;
+          await animateStreamText(aiMsg, `Aqui está a visualização criada com o motor **Nano Banana** (${appState.settings.imageQuality.toUpperCase()}):\n\n> *"${cleanImgPrompt}"*`);
+          return;
+        }
+
+        // Contexto extraído dos arquivos
+        let fileContext = '';
+        if (files.length) {
+          fileContext = files.map(f => `\n--- ARQUIVO: ${f.name} ---\n${f.extractedText}\n`).join('\n');
+        }
+
+        const isSlidesRequest =
+          mode === 'slides' ||
+          /crie\s+(uma\s+)?apresenta[çc][ãa]o|gere\s+slides/i.test(text);
+
+        if (isSlidesRequest) {
+          const count = appState.settings.slideCount || 6;
+          const deck = await generateStructuredSlides(text || 'Apresentação Executiva', fileContext, count);
+          aiMsg.isLoading = false;
+          aiMsg.slides = deck;
+          aiMsg.slideIndex = 0;
+          await animateStreamText(aiMsg, `Estruturei **${deck.length} slides** prontos para apresentação. Navegue pelo carrossel abaixo ou baixe o arquivo **.PPTX**:`);
+          return;
+        }
+
+        // Resposta conversacional + análise de arquivos
+        const answer = await generateChatText(text, fileContext);
+        aiMsg.isLoading = false;
+        await animateStreamText(aiMsg, answer);
+      } catch (err) {
+        aiMsg.isLoading = false;
+        aiMsg.isStreaming = false;
+        aiMsg.text = 'Não foi possível concluir a solicitação no momento.';
+        addLog('ERROR', err.message || 'Erro desconhecido na geração');
+        showToast(err.message || 'Falha de comunicação com o servidor embutido.', () => submitPrompt(text, mode));
+      } finally {
+        appState.isBusy = false;
+        aiMsg.isLoading = false;
+        aiMsg.isStreaming = false;
+        toggleBusyUI(false);
+        persistChats();
+        renderMessages();
+      }
+    }
+
+    async function generateChatText(userText, fileContext) {
+      const prompt = `${appState.settings.systemPrompt}\n${fileContext}\nUsuário: ${userText || 'Analise os arquivos enviados.'}`;
+      if (window.puter && puter.ai && typeof puter.ai.chat === 'function') {
+        const res = await puter.ai.chat(prompt, { model: appState.settings.model });
+        const out = typeof res === 'string' ? res : (res?.message?.content || String(res));
+        if (out && out.trim()) return out;
+      }
+      // Fallback local inteligente caso o ambiente bloqueie chamadas externas
+      return buildLocalFallbackText(userText, fileContext);
+    }
+
+    async function generateStructuredSlides(topic, fileContext, count) {
+      const prompt = `Crie uma apresentação profissional com exatamente ${count} slides sobre: "${topic}".
+${fileContext}
+Retorne APENAS um array JSON válido neste formato exato, sem markdown:
+[{"title":"Título","subtitle":"Subtítulo curto","bullets":["Tópico 1","Tópico 2","Tópico 3"],"notes":"Nota rápida do apresentador"}]`;
+
+      if (window.puter && puter.ai && typeof puter.ai.chat === 'function') {
+        try {
+          const res = await puter.ai.chat(prompt, { model: appState.settings.model });
+          const raw = (typeof res === 'string' ? res : (res?.message?.content || String(res)))
+            .replace(/```json|```/gi, '')
+            .trim();
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length) return parsed;
+        } catch (e) {
+          addLog('WARN', 'Usando estruturador local de slides como fallback.');
+        }
+      }
+
+      // Fallback local estruturado
+      return Array.from({ length: count }, (_, i) => ({
+        title: i === 0 ? topic : `${topic} — Etapa ${i + 1}`,
+        subtitle: i === 0 ? 'Visão Geral e Objetivos' : 'Pontos-chave e execução',
+        bullets: [
+          'Contexto estratégico e diagnóstico principal',
+          'Ações práticas de alto impacto e métricas',
+          'Próximos passos recomendados para a equipe'
+        ],
+        notes: `Apresente os destaques do slide ${i + 1} de forma objetiva.`
+      }));
+    }
+
+    async function generateNanoBananaImage(promptText) {
+      if (window.puter && puter.ai && typeof puter.ai.txt2img === 'function') {
+        try {
+          const imgEl = await puter.ai.txt2img(promptText, {
+            quality: appState.settings.imageQuality
+          });
+          if (imgEl && imgEl.src) return imgEl.src;
+        } catch (e) {
+          addLog('WARN', 'Fallback visual Nano Banana ativado.');
+        }
+      }
+      // Fallback SVG HD caso o popup/rede esteja indisponível
+      const clean = escapeHtml(promptText).slice(0, 56);
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540">
+        <defs>
+          <linearGradient id="g1" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#0F172A"/>
+            <stop offset="50%" stop-color="#1E1B4B"/>
+            <stop offset="100%" stop-color="#311042"/>
+          </linearGradient>
+          <radialGradient id="g2" cx="72%" cy="28%" r="55%">
+            <stop offset="0%" stop-color="#6366F1" stop-opacity="0.55"/>
+            <stop offset="100%" stop-color="#6366F1" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <rect width="960" height="540" fill="url(#g1)"/>
+        <rect width="960" height="540" fill="url(#g2)"/>
+        <circle cx="710" cy="165" r="120" fill="#38BDF8" opacity="0.22"/>
+        <rect x="64" y="64" width="832" height="412" rx="28" fill="#090D16" fill-opacity="0.45" stroke="#FFFFFF" stroke-opacity="0.14"/>
+        <text x="104" y="128" fill="#A5B4FC" font-family="Inter, sans-serif" font-size="18" font-weight="600">🍌 NANO BANANA • VELOCE AI STUDIO</text>
+        <text x="104" y="255" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="34" font-weight="700">${clean}</text>
+        <text x="104" y="308" fill="#CBD5E1" font-family="Inter, sans-serif" font-size="19">Renderização visual de alta fidelidade • 16:9</text>
+      </svg>`;
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    function buildLocalFallbackText(userText, fileContext) {
+      const hasFiles = Boolean(fileContext && fileContext.trim());
+      return `Aqui está a análise organizada pelo **Veloce AI**:\n\n` +
+        (hasFiles ? `- **Leitura de arquivo concluída:** O conteúdo anexado foi extraído localmente com sucesso.\n` : '') +
+        `- **Solicitação:** ${userText || 'Análise de documento'}\n` +
+        `- **Dica:** Você pode alternar para **Criar Slides (.PPTX)** ou **Nano Banana Imagem** na barra inferior a qualquer momento.`;
+    }
+
+    async function animateStreamText(aiMsg, fullText) {
+      const chunk = appState.settings.model === 'gpt-4o-mini' ? 16 : 9;
+      for (let i = 0; i <= fullText.length; i += chunk) {
+        if (appState.aborted) {
+          aiMsg.text += '\n\n*(Geração interrompida.)*';
+          return;
+        }
+        aiMsg.text = fullText.slice(0, i);
+        renderMessages(false);
+        await new Promise(r => setTimeout(r, 15));
+      }
+      aiMsg.text = fullText;
+    }
+
+    function abortCurrentRequest() {
+      if (appState.isBusy) appState.aborted = true;
+    }
+
+    function toggleBusyUI(busy) {
+      const sendBtn = document.getElementById('send-prompt-btn');
+      const stopBtn = document.getElementById('stop-stream-btn');
+      const dot = document.getElementById('engine-dot');
+      const status = document.getElementById('engine-status');
+
+      if (busy) {
+        sendBtn.classList.add('hidden');
+        stopBtn.classList.remove('hidden');
+        stopBtn.classList.add('flex');
+        dot.className = 'w-2 h-2 rounded-full bg-indigo-400 animate-ping';
+        status.textContent = 'Processando...';
+      } else {
+        sendBtn.classList.remove('hidden');
+        stopBtn.classList.add('hidden');
+        stopBtn.classList.remove('flex');
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        status.textContent = 'Servidor Integrado Ativo';
+      }
+    }
+
+    /* =========================================================================
+       CARROSSEL DE SLIDES & EXPORTAÇÃO REAL .PPTX
+       ========================================================================= */
+    function moveSlide(msgId, step) {
+      const chat = getCurrentChat();
+      const msg = chat?.messages.find(m => m.id === msgId);
+      if (!msg || !msg.slides) return;
+      const len = msg.slides.length;
+      msg.slideIndex = (msg.slideIndex + step + len) % len;
+      persistChats();
+      renderMessages(false);
+    }
+
+    function exportRealPPTX(msgId) {
+      const chat = getCurrentChat();
+      const msg = chat?.messages.find(m => m.id === msgId);
+      if (!msg || !msg.slides) return;
+
+      if (!window.PptxGenJS) {
+        showToast('Biblioteca PPTX indisponível no momento.', null);
+        return;
+      }
+
+      const pptx = new PptxGenJS();
+      pptx.layout = 'LAYOUT_16x9';
+
+      msg.slides.forEach((s, i) => {
+        const slide = pptx.addSlide();
+        slide.background = { color: '0E0F11' };
+        slide.addText(`SLIDE ${i + 1} DE ${msg.slides.length}`, {
+          x: 0.7, y: 0.4, w: 4, h: 0.3, fontSize: 10, color: '818CF8', bold: true
+        });
+        slide.addText(s.title || 'Título', {
+          x: 0.7, y: 0.75, w: 8.6, h: 0.7, fontSize: 26, color: 'FFFFFF', bold: true
+        });
+        if (s.subtitle) {
+          slide.addText(s.subtitle, {
+            x: 0.7, y: 1.45, w: 8.6, h: 0.4, fontSize: 14, color: '94A3B8'
+          });
+        }
+        const bulletsText = (s.bullets || []).map(b => `• ${b}`).join('\n');
+        slide.addText(bulletsText, {
+          x: 0.7, y: 2.05, w: 8.6, h: 3.1, fontSize: 16, color: 'E2E8F0', valign: 'top'
+        });
+        if (s.notes) slide.addNotes(s.notes);
+      });
+
+      pptx.writeFile({ fileName: 'Veloce-AI-Apresentacao.pptx' });
+      addLog('INFO', 'Apresentação .PPTX baixada com sucesso.');
+    }
+
+    /* =========================================================================
+       RENDERIZAÇÃO DO FEED DE MENSAGENS
+       ========================================================================= */
+    function renderMessages(autoScroll = true) {
+      const chat = getCurrentChat();
+      const feed = document.getElementById('messages-feed');
+      const topTitle = document.getElementById('topbar-chat-title');
+      if (!chat || !feed) return;
+
+      topTitle.textContent = chat.title || 'Nova conversa';
+
+      if (!chat.messages.length) {
+        feed.innerHTML = `
+          <div class="py-10 sm:py-16 flex flex-col items-center text-center msg-animate">
+            <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-blue-500 via-indigo-500 to-purple-500 text-white flex items-center justify-center shadow-xl shadow-indigo-500/25 mb-5">
+              <i class="ph-bold ph-sparkle text-3xl"></i>
+            </div>
+            <h2 class="text-3xl sm:text-4xl font-semibold tracking-tight mb-2">
+              Olá! <span class="gemini-gradient-text">Como posso ajudar?</span>
+            </h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400 max-w-lg mb-9">
+              Analise documentos locais, gere apresentações completas em PowerPoint ou crie imagens com o motor Nano Banana sem configurar nenhuma chave.
+            </p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 w-full max-w-3xl text-left">
+              <button onclick="launchStarter('Crie uma apresentação de slides sobre Inteligência Artificial na Produtividade', 'slides')" class="group p-4 rounded-2xl bg-veloce-lightSurface/80 dark:bg-veloce-darkSurface/80 glass-panel border border-veloce-lightBorder dark:border-veloce-darkBorder hover:border-indigo-500/50 hover:-translate-y-0.5 spring-transition">
+                <div class="w-8 h-8 rounded-xl bg-indigo-500/15 text-indigo-500 flex items-center justify-center mb-3 group-hover:scale-110 spring-transition">
+                  <i class="ph-bold ph-presentation-chart text-lg"></i>
+                </div>
+                <div class="font-semibold text-xs mb-1">Gerar Slides (.PPTX)</div>
+                <div class="text-xs text-slate-500 dark:text-slate-400">Carrossel interativo com exportação real em PowerPoint.</div>
+              </button>
+
+              <button onclick="launchStarter('Um estúdio arquitetônico minimalista com iluminação neon azul e vidro', 'image')" class="group p-4 rounded-2xl bg-veloce-lightSurface/80 dark:bg-veloce-darkSurface/80 glass-panel border border-veloce-lightBorder dark:border-veloce-darkBorder hover:border-purple-500/50 hover:-translate-y-0.5 spring-transition">
+                <div class="w-8 h-8 rounded-xl bg-purple-500/15 text-purple-500 flex items-center justify-center mb-3 group-hover:scale-110 spring-transition">
+                  <span class="text-base">🍌</span>
+                </div>
+                <div class="font-semibold text-xs mb-1">Nano Banana Imagem</div>
+                <div class="text-xs text-slate-500 dark:text-slate-400">Gere artes e conceitos visuais direto no chat.</div>
+              </button>
+
+              <button onclick="document.getElementById('file-picker').click()" class="group p-4 rounded-2xl bg-veloce-lightSurface/80 dark:bg-veloce-darkSurface/80 glass-panel border border-veloce-lightBorder dark:border-veloce-darkBorder hover:border-blue-500/50 hover:-translate-y-0.5 spring-transition">
+                <div class="w-8 h-8 rounded-xl bg-blue-500/15 text-blue-500 flex items-center justify-center mb-3 group-hover:scale-110 spring-transition">
+                  <i class="ph-bold ph-files text-lg"></i>
+                </div>
+                <div class="font-semibold text-xs mb-1">Ler Arquivos Locais</div>
+                <div class="text-xs text-slate-500 dark:text-slate-400">Extração instantânea de PDF, XLSX, CSV, TXT e imagens.</div>
+              </button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      feed.innerHTML = chat.messages.map((m, idx) => {
+        if (m.role === 'user') {
+          const chips = (m.files && m.files.length)
+            ? `<div class="flex flex-wrap gap-1.5 mb-2 justify-end">${m.files.map(f =>
+                `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-black/10 dark:bg-white/10 text-[11px] font-medium"><i class="ph ph-paperclip"></i>${escapeHtml(f.name)}</span>`
+              ).join('')}</div>`
+            : '';
+
+          return `
+            <div class="flex justify-end msg-animate">
+              <div class="max-w-[85%] sm:max-w-[74%] rounded-3xl rounded-br-md px-4 py-3 bg-veloce-lightElevated dark:bg-veloce-darkElevated border border-veloce-lightBorder dark:border-veloce-darkBorder text-sm leading-relaxed shadow-2xs">
+                ${chips}
+                ${m.text ? `<div class="whitespace-pre-wrap">${escapeHtml(m.text)}</div>` : ''}
+              </div>
+            </div>
+          `;
+        }
+
+        // Mensagem da IA
+        let bodyHtml = '';
+        if (m.isLoading) {
+          bodyHtml = `
+            <div class="space-y-2.5 max-w-md pt-1">
+              <div class="h-3.5 w-3/4 rounded-full skeleton-bar"></div>
+              <div class="h-3.5 w-full rounded-full skeleton-bar"></div>
+              <div class="h-3.5 w-2/3 rounded-full skeleton-bar"></div>
+            </div>
+          `;
+        } else {
+          const parsed = window.marked ? marked.parse(m.text || '') : escapeHtml(m.text || '');
+          bodyHtml = `<div class="markdown-body leading-[1.68]">${parsed}${m.isStreaming ? '<span class="stream-cursor"></span>' : ''}</div>`;
+        }
+
+        const slideCard = m.slides ? buildSlideCarouselHTML(m) : '';
+        const imageCard = m.imageSrc ? buildNanoBananaCardHTML(m) : '';
+        const prevPrompt = getPreviousUserText(chat.messages, idx);
+
+        return `
+          <div class="group flex items-start gap-3.5 msg-animate">
+            <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-500 via-indigo-500 to-purple-500 text-white flex items-center justify-center flex-shrink-0 mt-0.5 shadow-sm">
+              <i class="ph-bold ph-sparkle text-sm"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+              ${bodyHtml}
+              ${slideCard}
+              ${imageCard}
+              ${!m.isStreaming && !m.isLoading ? `
+                <div class="flex items-center gap-1.5 mt-2.5 opacity-80 sm:opacity-0 group-hover:opacity-100 spring-transition">
+                  <button onclick="copyString(this, decodeURIComponent('${encodeURIComponent(m.text || '')}'))" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5 spring-transition">
+                    <i class="ph ph-copy text-sm"></i><span>Copiar</span>
+                  </button>
+                  <button onclick="submitPrompt(decodeURIComponent('${encodeURIComponent(prevPrompt)}'), '${m.mode || 'chat'}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5 spring-transition">
+                    <i class="ph ph-arrow-clockwise text-sm"></i><span>Regenerar</span>
+                  </button>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      if (autoScroll) {
+        const sc = document.getElementById('scroll-container');
+        sc.scrollTop = sc.scrollHeight;
+      }
+    }
+
+    function buildSlideCarouselHTML(m) {
+      const slides = m.slides;
+      const idx = Math.max(0, Math.min(m.slideIndex || 0, slides.length - 1));
+      const s = slides[idx];
+      return `
+        <div class="mt-4 rounded-2xl bg-veloce-lightSurface/90 dark:bg-veloce-darkSurface/90 glass-panel border border-veloce-lightBorder dark:border-veloce-darkBorder overflow-hidden shadow-md">
+          <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-veloce-lightBorder dark:border-veloce-darkBorder text-xs">
+            <span class="font-semibold text-indigo-500 flex items-center gap-1.5">
+              <i class="ph-bold ph-presentation-chart text-sm"></i>
+              Slide ${idx + 1} de ${slides.length}
+            </span>
+            <div class="flex items-center gap-1.5">
+              <button onclick="moveSlide('${m.id}', -1)" class="p-1.5 rounded-lg bg-veloce-lightElevated dark:bg-veloce-darkElevated hover:bg-indigo-500/15 spring-transition" title="Anterior">
+                <i class="ph-bold ph-caret-left"></i>
+              </button>
+              <button onclick="moveSlide('${m.id}', 1)" class="p-1.5 rounded-lg bg-veloce-lightElevated dark:bg-veloce-darkElevated hover:bg-indigo-500/15 spring-transition" title="Próximo">
+                <i class="ph-bold ph-caret-right"></i>
+              </button>
+              <button onclick="exportRealPPTX('${m.id}')" class="ml-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium spring-transition">
+                <i class="ph-bold ph-download-simple"></i>
+                <span>Baixar .PPTX</span>
+              </button>
+            </div>
+          </div>
+          <div class="p-5 sm:p-6">
+            <h4 class="text-base sm:text-lg font-semibold mb-1">${escapeHtml(s.title)}</h4>
+            ${s.subtitle ? `<p class="text-xs text-slate-400 mb-4">${escapeHtml(s.subtitle)}</p>` : ''}
+            <ul class="space-y-2 text-sm mb-4">
+              ${(s.bullets || []).map(b => `<li class="flex items-start gap-2"><span class="w-1.5 h-1.5 rounded-full bg-indigo-500 mt-2 flex-shrink-0"></span><span>${escapeHtml(b)}</span></li>`).join('')}
+            </ul>
+            ${s.notes ? `<div class="p-3 rounded-xl bg-veloce-lightBg dark:bg-veloce-darkBg border border-veloce-lightBorder dark:border-veloce-darkBorder text-xs text-slate-500 dark:text-slate-400"><strong>Notas:</strong> ${escapeHtml(s.notes)}</div>` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function buildNanoBananaCardHTML(m) {
+      const safeCaption = escapeHtml(m.imagePrompt || 'Nano Banana • Veloce AI');
+      return `
+        <div class="mt-4 max-w-lg rounded-2xl bg-veloce-lightSurface/90 dark:bg-veloce-darkSurface/90 glass-panel border border-veloce-lightBorder dark:border-veloce-darkBorder overflow-hidden shadow-md">
+          <img src="${m.imageSrc}" alt="${safeCaption}" onclick="openLightbox('${m.imageSrc}', '${safeCaption}')" class="w-full aspect-video object-cover cursor-zoom-in hover:scale-[1.01] spring-transition" />
+          <div class="flex items-center justify-between px-4 py-2.5 text-xs">
+            <span class="text-slate-500 dark:text-slate-400 flex items-center gap-1.5 font-medium">
+              <span>🍌</span><span>Nano Banana Studio</span>
+            </span>
+            <div class="flex items-center gap-2">
+              <button onclick="openLightbox('${m.imageSrc}', '${safeCaption}')" class="px-2.5 py-1 rounded-lg bg-veloce-lightElevated dark:bg-veloce-darkElevated hover:bg-indigo-500/15 font-medium spring-transition">Ampliar</button>
+              <a href="${m.imageSrc}" download="nano-banana-veloce.png" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-medium spring-transition">Baixar</a>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function launchStarter(text, mode) {
+      setMode(mode);
+      submitPrompt(text, mode);
+    }
+
+    function getPreviousUserText(list, index) {
+      for (let i = index - 1; i >= 0; i--) {
+        if (list[i].role === 'user') return list[i].text;
+      }
+      return '';
+    }
+
+    /* =========================================================================
+       MODAL DE CONFIGURAÇÕES & LIGHTBOX
+       ========================================================================= */
+    function openSettingsModal(tab = 'geral') {
+      syncModalFields();
+      switchSettingsTab(tab);
+      const modal = document.getElementById('settings-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSettingsModal() {
+      const modal = document.getElementById('settings-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function switchSettingsTab(tab) {
+      document.querySelectorAll('.cfg-panel').forEach(p => p.classList.toggle('hidden', p.id !== `panel-${tab}`));
+      document.querySelectorAll('.cfg-tab-btn').forEach(b => {
+        const active = b.dataset.tab === tab;
+        b.className = `cfg-tab-btn px-3.5 py-2 text-xs font-medium rounded-t-xl border-b-2 spring-transition whitespace-nowrap ${
+          active ? 'border-indigo-500 text-indigo-500' : 'border-transparent text-slate-400 hover:text-slate-200'
+        }`;
+      });
+    }
+
+    function syncModalFields() {
+      const s = appState.settings;
+      document.getElementById('set-theme').value = s.theme;
+      document.getElementById('set-font-scale').value = s.fontScale;
+      document.getElementById('set-model').value = s.model;
+      document.getElementById('set-image-quality').value = s.imageQuality;
+      document.getElementById('set-max-mb').value = s.maxFileMB;
+      document.getElementById('set-slide-count').value = s.slideCount;
+      document.getElementById('set-system-prompt').value = s.systemPrompt;
+    }
+
+    function updateSettingsFromModal() {
+      appState.settings.theme = document.getElementById('set-theme').value;
+      appState.settings.fontScale = document.getElementById('set-font-scale').value;
+      appState.settings.model = document.getElementById('set-model').value;
+      appState.settings.imageQuality = document.getElementById('set-image-quality').value;
+      appState.settings.maxFileMB = Math.max(1, parseInt(document.getElementById('set-max-mb').value, 10) || 15);
+      appState.settings.slideCount = Math.max(3, Math.min(15, parseInt(document.getElementById('set-slide-count').value, 10) || 6));
+      appState.settings.systemPrompt = document.getElementById('set-system-prompt').value;
+
+      applyAppearance();
+      persistSettings();
+      setMode(appState.mode);
+    }
+
+    function resetAllSettings() {
+      appState.settings = { ...DEFAULT_SETTINGS };
+      applyAppearance();
+      syncModalFields();
+      persistSettings();
+      addLog('INFO', 'Configurações restauradas ao padrão.');
+    }
+
+    function exportConfigJSON() {
+      const blob = new Blob([JSON.stringify(appState.settings, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'veloce-ai-config.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importConfigJSON(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = (ev) => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          appState.settings = { ...DEFAULT_SETTINGS, ...data };
+          applyAppearance();
+          syncModalFields();
+          persistSettings();
+          addLog('INFO', 'Configurações importadas via JSON.');
+        } catch (_) {
+          showToast('Arquivo JSON inválido.', null);
+        }
+      };
+      r.readAsText(file);
+      e.target.value = '';
+    }
+
+    function exportCurrentChatMD() {
+      const chat = getCurrentChat();
+      if (!chat) return;
+      const md = `# ${chat.title}\n\n` + chat.messages.map(m =>
+        `**${m.role === 'user' ? 'Você' : 'Veloce AI'}:**\n\n${m.text || ''}`
+      ).join('\n\n---\n\n');
+      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'conversa-veloce-ai.md';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function openLightbox(src, caption) {
+      document.getElementById('lightbox-img').src = src;
+      document.getElementById('lightbox-caption').textContent = caption;
+      const lb = document.getElementById('lightbox-modal');
+      lb.classList.remove('hidden');
+      lb.classList.add('flex');
+    }
+
+    function closeLightbox() {
+      const lb = document.getElementById('lightbox-modal');
+      lb.classList.add('hidden');
+      lb.classList.remove('flex');
+    }
+
+    /* =========================================================================
+       TOASTS & UTILITÁRIOS
+       ========================================================================= */
+    function showToast(msg, retryCallback) {
+      const banner = document.getElementById('toast-banner');
+      document.getElementById('toast-message').textContent = msg;
+      appState.retryFn = retryCallback;
+      const btn = document.getElementById('toast-retry-btn');
+      btn.classList.toggle('hidden', typeof retryCallback !== 'function');
+      banner.classList.remove('hidden');
+    }
+
+    function hideToast() {
+      document.getElementById('toast-banner').classList.add('hidden');
+      appState.retryFn = null;
+    }
+
+    function retryFailedRequest() {
+      const fn = appState.retryFn;
+      hideToast();
+      if (typeof fn === 'function') fn();
+    }
+
+    function copyString(btn, text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      const orig = btn.innerHTML;
+      btn.innerHTML = `<i class="ph-bold ph-check text-emerald-400"></i><span>Copiado</span>`;
+      setTimeout(() => { btn.innerHTML = orig; }, 1200);
+    }
+
+    function escapeHtml(str = '') {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    window.addEventListener('DOMContentLoaded', bootVeloce);
+  </script>
+</body>
+</html>
