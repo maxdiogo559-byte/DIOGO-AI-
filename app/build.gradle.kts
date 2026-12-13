@@ -7,11 +7,11 @@ android {
     namespace = "com.diogo.ai"
     compileSdk = 35
     defaultConfig {
-        applicationId = "com.doping.ai"
+        applicationId = "com.veloce.ai"
         minSdk = 23
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.0.0"
     }
     buildFeatures { compose = true }
     compileOptions {
@@ -29,5 +29,5 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
-    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
+    implementation("androidx.webkit:webkit:1.12.1")
 }
