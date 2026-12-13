@@ -505,6 +505,7 @@
         </div>
         <div id="panel-conectores" class="cfg-panel hidden space-y-3">
           <p class="text-xs text-slate-500">Integrações Puter vinculadas à sua conta. As ações são executadas somente quando você tocar nos botões.</p>
+          <div class="connector-card"><b class="text-sm">Geração de vídeo</b><p class="text-xs text-slate-500 my-2">Modelo usado no modo Vídeo IA e no comando /video.</p><select id="connector-video-model" class="w-full rounded-xl p-2 text-sm bg-transparent border"><option value="togetherai:wan-ai/wan2.7-t2v">Wan 2.7 (padrão)</option><option value="google/veo-3.1-lite">Veo 3.1 Lite</option><option value="kling-4.0-flash">Kling 4.0 Flash</option></select></div>
           <div class="connector-card"><b class="text-sm">Nuvem & Arquivos Puter</b><p class="text-xs text-slate-500 my-2">Salvar nota e listar notas.</p><input id="connector-note" placeholder="Texto da nota" class="w-full rounded-xl p-2 text-sm mb-2 bg-transparent border"/><button onclick="connectorSaveNote()" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs">Salvar nota</button> <button onclick="connectorListFiles()" class="px-3 py-2 rounded-xl border text-xs">Listar</button></div>
           <div class="connector-card"><b class="text-sm">Memória & Preferências</b><p class="text-xs text-slate-500 my-2">Sincronizar configurações atuais na nuvem.</p><button onclick="connectorSyncMemory()" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs">Sincronizar</button></div>
           <div class="connector-card"><b class="text-sm">Web / HTTP</b><input id="connector-url" placeholder="https://example.com" class="w-full rounded-xl p-2 text-sm my-2 bg-transparent border"/><button onclick="connectorFetchUrl()" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs">Consultar URL</button></div>
@@ -1138,7 +1139,7 @@
           const videoPrompt = text.replace(/^\/video\s*/i, '').trim();
           if (!videoPrompt) throw new Error('Descreva o vídeo que deseja gerar.');
           aiMsg.isLoading = false;
-          const videoEl = await generateVideoWithPuter(videoPrompt, 'togetherai:wan-ai/wan2.7-t2v');
+          const videoEl = await generateVideoWithPuter(videoPrompt, document.getElementById('connector-video-model')?.value || 'togetherai:wan-ai/wan2.7-t2v');
           aiMsg.videoSrc = videoEl.currentSrc || videoEl.src || String(videoEl);
           aiMsg.videoPrompt = videoPrompt;
           aiMsg.text = 'Vídeo gerado. Use o player abaixo para assistir.';
@@ -1300,7 +1301,7 @@ Retorne APENAS um array JSON válido neste formato exato, sem markdown:
     async function connectorListFiles(){try{requireConnector(puter.fs?.readdir);const a=await puter.fs.readdir('veloce-notes');connectorOutput(a.map(x=>x.name||x.path).join('\n')||'Nenhuma nota salva.');}catch(e){connectorOutput('Erro: '+e.message);}}
     async function connectorSyncMemory(){try{requireConnector(puter.kv?.set);await puter.kv.set('veloce_ai_settings',appState.settings);connectorOutput('Configurações sincronizadas na nuvem.');}catch(e){connectorOutput('Erro: '+e.message);}}
     async function connectorFetchUrl(){try{requireConnector(puter.net?.fetch);const u=document.getElementById('connector-url').value.trim();if(!/^https?:\/\//i.test(u))throw Error('Informe uma URL http/https válida.');const r=await puter.net.fetch(u);connectorOutput('HTTP '+r.status+'\n'+(await r.text()).slice(0,8000));}catch(e){connectorOutput('Erro: '+e.message);}}
-    async function connectorTestWebhook(){try{const u=document.getElementById('connector-webhook').value.trim();if(!document.getElementById('connector-webhook-enabled').checked)throw Error('Ative o webhook para testar.');if(!/^https:\/\//i.test(u))throw Error('Use uma URL HTTPS válida.');const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:'Veloce AI',event:'test',createdAt:new Date().toISOString()})});if(!r.ok)throw Error('HTTP '+r.status);connectorOutput('Webhook enviado.');}catch(e){connectorOutput('Erro: '+e.message);}}
+    async function connectorTestWebhook(){try{const u=document.getElementById('connector-webhook').value.trim();if(!document.getElementById('connector-webhook-enabled').checked)throw Error('Ative o webhook para testar.');if(!/^https:\/\//i.test(u))throw Error('Use uma URL HTTPS válida.');requireConnector(puter.net?.fetch);const r=await puter.net.fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:'Veloce AI',event:'test',createdAt:new Date().toISOString()})});if(!r.ok)throw Error('HTTP '+r.status);connectorOutput('Webhook enviado.');}catch(e){connectorOutput('Erro: '+e.message);}}
     function buildLocalFallbackText(userText, fileContext) {
       const hasFiles = Boolean(fileContext && fileContext.trim());
       return `Aqui está a análise organizada pelo **Veloce AI**:\n\n` +
@@ -1506,7 +1507,7 @@ Retorne APENAS um array JSON válido neste formato exato, sem markdown:
               ${videoCard}
               ${!m.isStreaming && !m.isLoading ? `
                 <div class="flex items-center gap-1.5 mt-2.5 opacity-80 sm:opacity-0 group-hover:opacity-100 spring-transition">
-                  <button onclick="speakTextSafely(decodeURIComponent('${encodeURIComponent(m.text || '')}'), document.getElementById('message-${m.id}'))" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] text-slate-500 hover:text-indigo-500"><i class="ph ph-speaker-high"></i><span>Ouvir</span></button><button onclick="copyString(this, decodeURIComponent('${encodeURIComponent(m.text || '')}')) class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5 spring-transition">
+                  <button onclick="speakTextSafely(decodeURIComponent('${encodeURIComponent(m.text || '')}'), document.getElementById('message-${m.id}'))" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] text-slate-500 hover:text-indigo-500"><i class="ph ph-speaker-high"></i><span>Ouvir</span></button><button onclick="copyString(this, decodeURIComponent('${encodeURIComponent(m.text || '')}'))" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5 spring-transition">
                     <i class="ph ph-copy text-sm"></i><span>Copiar</span>
                   </button>
                   <button onclick="submitPrompt(decodeURIComponent('${encodeURIComponent(prevPrompt)}'), '${m.mode || 'chat'}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5 spring-transition">
