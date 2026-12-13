@@ -1093,6 +1093,8 @@
       const text = forcedPrompt !== null ? forcedPrompt : textarea.value.trim();
       const mode = forcedMode || appState.mode;
       const files = [...appState.attachments];
+      const imageFiles = files.filter(f => f.isImage && f.previewUrl);
+      const videoIntent = isAnimateOrVideoRequest(text, imageFiles.length > 0, mode === 'video');
 
       if (!text && !files.length) {
         showToast('Digite uma mensagem ou anexe um arquivo para continuar.', null);
@@ -1148,15 +1150,19 @@
       try {
         // A autenticação só é solicitada quando o usuário envia uma tarefa.
         await ensurePuterSession();
-        const isVideoRequest = mode === 'video' || text.toLowerCase().startsWith('/video');
-        if (isVideoRequest) {
-          const videoPrompt = text.replace(/^\/video\s*/i, '').trim();
-          if (!videoPrompt) throw new Error('Descreva o vídeo que deseja gerar.');
+        if (videoIntent) {
+          const videoPrompt = text.replace(/^\/video\s*/i, '').trim() || 'Anime a imagem anexada com movimento suave e realista, preservando a identidade, os objetos e a composição original.';
           aiMsg.isLoading = false;
-          const videoEl = await generateVideoWithPuter(videoPrompt, document.getElementById('connector-video-model')?.value || 'togetherai:wan-ai/wan2.7-t2v');
-          aiMsg.videoSrc = videoEl.currentSrc || videoEl.src || String(videoEl);
-          aiMsg.videoPrompt = videoPrompt;
-          aiMsg.text = 'Vídeo gerado. Use o player abaixo para assistir.';
+          aiMsg.text = 'Preparando a imagem e gerando o vídeo...';
+          renderMessages(false);
+          const videoEl = await handleAnimateOrVideo(videoPrompt, imageFiles, document.getElementById('connector-video-model')?.value || 'togetherai:wan-ai/wan2.7-t2v');
+          if (videoEl) {
+            aiMsg.videoSrc = videoEl.currentSrc || videoEl.src || '';
+            aiMsg.videoPrompt = videoPrompt;
+            aiMsg.text = 'Vídeo gerado. Use o player abaixo para assistir.';
+          } else {
+            aiMsg.text = 'Não foi possível gerar o vídeo. Verifique se o modelo aceita imagem de referência ou tente outro modelo.';
+          }
           return;
         }
         const isImageRequest =
@@ -1303,10 +1309,60 @@ Retorne APENAS um array JSON válido neste formato exato, sem markdown:
     }
     function fallbackBrowserSpeech(text,done){if(!window.speechSynthesis){done?.();return;}const u=new SpeechSynthesisUtterance(text);u.lang='pt-BR';u.onend=done;u.onerror=done;speechSynthesis.cancel();speechSynthesis.speak(u);}
     function stopSpeaking(){if(currentAudio){currentAudio.pause();currentAudio=null;}if(window.speechSynthesis)speechSynthesis.cancel();document.querySelectorAll('.speaking-indicator').forEach(x=>x.remove());}
-    async function generateVideoWithPuter(prompt,model){
+    function fileToDataUrl(file) {
+      return new Promise((resolve,reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('Falha ao ler a imagem anexada.'));
+        reader.readAsDataURL(file);
+      });
+    }
+    function isAnimateOrVideoRequest(text, hasImageAttachment, videoModeActive) {
+      const rx = /(anim[aeir]|animad[ao]|anima[çc][ãa]o|v[íi]deo|moviment[oa]|mexe|transform)/i;
+      return videoModeActive || /^\/video\b/i.test(text) || (hasImageAttachment && rx.test(text));
+    }
+    async function handleAnimateOrVideo(rawText, imageFiles, model) {
+      const prompt = rawText || 'Animação suave e realista, preservando os detalhes principais da imagem.';
+      const imageData = imageFiles[0]?.previewUrl || null;
+      if (!window.puter?.ai?.txt2vid) throw new Error('O serviço de geração de vídeo não está disponível nesta sessão.');
+      try {
+        const options = { model, seconds: 5, size: '720P' };
+        if (imageData) options.image = imageData;
+        const result = await generateVideoWithPuter(prompt, model, options);
+        if (result instanceof HTMLVideoElement) {
+          result.controls = true; result.autoplay = false; result.loop = true; result.playsInline = true;
+          return result;
+        }
+        if (typeof result === 'string') {
+          const video = document.createElement('video');
+          video.src = result; video.controls = true; video.loop = true; video.playsInline = true;
+          return video;
+        }
+        if (result?.src) {
+          result.controls = true; result.loop = true; result.playsInline = true;
+          return result;
+        }
+        throw new Error('O serviço retornou um resultado de vídeo inválido.');
+      } catch (videoError) {
+        console.warn('Geração de vídeo com imagem falhou:', videoError);
+        if (imageData && window.puter?.ai?.txt2img) {
+          try {
+            const fallback = await puter.ai.txt2img('Use a imagem de referência anexada como base. ' + prompt, { quality: appState.settings.imageQuality, input_image: imageData });
+            if (fallback?.src) {
+              const aiMsg = getCurrentChat()?.messages?.slice(-1)[0];
+              if (aiMsg) { aiMsg.imageSrc = fallback.src; aiMsg.imagePrompt = prompt; aiMsg.text = 'O modelo de vídeo não aceitou a imagem de referência. Criei uma prévia estática como alternativa.'; }
+              renderMessages(false);
+              return null;
+            }
+          } catch (imageError) { console.warn('Fallback de imagem também falhou:', imageError); }
+        }
+        throw new Error('Não foi possível animar esta imagem: ' + (videoError.message || 'modelo incompatível com imagem de entrada.'));
+      }
+    }
+    async function generateVideoWithPuter(prompt,model,options={}){
       if(!window.puter?.ai?.txt2vid)throw new Error('Motor de vídeo Puter indisponível.');
       let timer;const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('A geração excedeu 14 minutos. Tente novamente com um prompt mais curto.')),14*60*1000);});
-      try{return await Promise.race([puter.ai.txt2vid(prompt,{model,seconds:5,size:'720P'}),timeout]);}finally{clearTimeout(timer);}
+      try{return await Promise.race([puter.ai.txt2vid(prompt,{...options,model}),timeout]);}finally{clearTimeout(timer);}
     }
     function buildVideoCardHTML(m){return '<div class="video-card"><p class="text-sm mb-2">Vídeo: <strong>'+escapeHtml(m.videoPrompt||'Vídeo gerado')+'</strong></p><video controls playsinline preload="metadata" src="'+m.videoSrc+'"></video><div class="mt-3"><a class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs" href="'+m.videoSrc+'" download="veloce-video.mp4">Baixar vídeo</a></div></div>';}
     function connectorOutput(v){const e=document.getElementById('connector-output');if(e)e.textContent=typeof v==='string'?v:JSON.stringify(v,null,2);}
