@@ -1338,7 +1338,7 @@ Retorne APENAS um array JSON válido neste formato exato, sem markdown:
       const result = await puter.ai.txt2img(prompt, {
         model: 'gemini-nano-banana-2.1',
         input_image: imageData,
-        quality: appState.settings.imageQuality || 'high'
+        quality: (appState.settings.imageQuality === 'hd' ? '2K' : '1K')
       });
       const src = typeof result === 'string' ? result : (result?.src || result?.currentSrc);
       if (!src) throw new Error('O motor de edição não retornou uma imagem válida.');
