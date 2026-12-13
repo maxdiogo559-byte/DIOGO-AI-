@@ -279,6 +279,7 @@
         </div>
 
         <div class="flex items-center gap-2">
+          <button id="puter-connect-btn" onclick="connectPuter()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-indigo-600 dark:text-indigo-300 bg-indigo-500/10 border border-indigo-500/20 hover:bg-indigo-500/15 spring-transition" type="button">○ Conectar</button>
           <button onclick="exportCurrentChatMD()" title="Baixar conversa em Markdown" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-black/5 dark:hover:bg-white/5 border border-transparent hover:border-veloce-lightBorder dark:hover:border-veloce-darkBorder spring-transition">
             <i class="ph ph-download-simple text-sm"></i>
             <span class="hidden sm:inline">Exportar Chat</span>
@@ -531,6 +532,88 @@
 
   <script>
     /* =========================================================================
+       AUTENTICAÇÃO PUTER — NÃO BLOQUEIA A INTERFACE
+       ========================================================================= */
+    let puterAuthInFlight = null;
+
+    async function ensurePuterSession() {
+      if (!window.puter || !puter.auth || typeof puter.auth.isSignedIn !== 'function') {
+        throw new Error('Serviço de IA ainda carregando. Aguarde alguns segundos e tente novamente.');
+      }
+
+      if (puterAuthInFlight) return puterAuthInFlight;
+      puterAuthInFlight = (async () => {
+        try {
+          const signedIn = await Promise.race([
+            puter.auth.isSignedIn(),
+            new Promise((_, reject) => setTimeout(() => reject(new Error('A verificação da sessão demorou demais.')), 8000))
+          ]);
+          if (signedIn) return true;
+          if (typeof puter.auth.signIn !== 'function') {
+            throw new Error('O login do Puter não está disponível neste momento.');
+          }
+
+          let timeoutId;
+          const timeoutPromise = new Promise((_, reject) => {
+            timeoutId = setTimeout(() => reject(new Error('A janela de login demorou muito ou foi bloqueada pelo navegador.')), 25000);
+          });
+          try {
+            await Promise.race([puter.auth.signIn(), timeoutPromise]);
+          } finally {
+            clearTimeout(timeoutId);
+          }
+
+          const verified = await Promise.race([
+            puter.auth.isSignedIn(),
+            new Promise((_, reject) => setTimeout(() => reject(new Error('Não foi possível confirmar o login.')), 8000))
+          ]);
+          if (!verified) throw new Error('O login não foi confirmado. Tente conectar novamente.');
+          updateConnectionBadge();
+          return true;
+        } catch (err) {
+          console.error('Erro na autenticação Puter:', err);
+          throw new Error(err && err.message ? err.message : 'Não foi possível concluir o login. Tente novamente.');
+        } finally {
+          puterAuthInFlight = null;
+          updateConnectionBadge();
+        }
+      })();
+      return puterAuthInFlight;
+    }
+
+    async function updateConnectionBadge() {
+      const badge = document.querySelector('.badge-server') || document.getElementById('puter-connect-btn');
+      if (!badge || !window.puter || !puter.auth || typeof puter.auth.isSignedIn !== 'function') return;
+      try {
+        const isAuth = await puter.auth.isSignedIn();
+        badge.textContent = isAuth ? '● Conectado' : '○ Conectar';
+        badge.style.cursor = 'pointer';
+        badge.onclick = connectPuter;
+        badge.classList.toggle('text-emerald-500', !!isAuth);
+      } catch (_) {
+        badge.textContent = '○ Conectar';
+        badge.onclick = connectPuter;
+      }
+    }
+
+    async function connectPuter() {
+      const button = document.getElementById('puter-connect-btn');
+      if (button) {
+        button.disabled = true;
+        button.textContent = '⏳ Conectando...';
+      }
+      try {
+        await ensurePuterSession();
+        showToast('Puter conectado. Você já pode conversar com o Veloce AI.', null);
+      } catch (err) {
+        showToast((err.message || 'Falha ao conectar.') + ' Abra o app no Chrome e tente novamente.', connectPuter);
+      } finally {
+        if (button) button.disabled = false;
+        updateConnectionBadge();
+      }
+    }
+
+    /* =========================================================================
        CONFIGURAÇÃO INICIAL & ESTADO GLOBAL
        ========================================================================= */
     if (window.pdfjsLib) {
@@ -587,6 +670,12 @@
         console.warn('Erro ao ler localStorage:', e);
       }
 
+      // Mantém o aplicativo visível enquanto a sessão Puter é verificada em segundo plano.
+      const appRoot = document.querySelector('#app, .app-shell, main');
+      if (appRoot) {
+        appRoot.style.visibility = 'visible';
+        appRoot.style.opacity = '1';
+      }
       applyAppearance();
       syncModalFields();
       renderLogs();
@@ -602,7 +691,9 @@
         renderMessages();
       }
 
-      addLog('INFO', 'Veloce AI iniciado (Modo Zero-Key ativo).');
+      addLog('INFO', 'Veloce AI iniciado. Autenticação sob demanda.');
+      updateConnectionBadge();
+      // Não abre login automaticamente: a interface permanece utilizável.
     }
 
     function persistChats() {
@@ -1029,6 +1120,8 @@
       toggleBusyUI(true);
 
       try {
+        // A autenticação só é solicitada quando o usuário envia uma tarefa.
+        await ensurePuterSession();
         const isImageRequest =
           mode === 'image' ||
           text.toLowerCase().startsWith('/imagem') ||
