@@ -1,14 +1,14 @@
 /* Veloce AI cloud client — no provider keys are stored in the app. */
 (function () {
   const KEY = 'veloce_cloud_url';
-  const getBase = () => (localStorage.getItem(KEY) || '').trim().replace(/\\/+$/, '');
+  const getBase = () => (localStorage.getItem(KEY) || '').trim().replace(/\/+$/, '');
   const log = (level, message) => { try { if (typeof addLog === 'function') addLog(level, message); } catch (_) {} };
   window.ensurePuterSession = async function () {
     let base = getBase();
     if (!base) {
       base = (window.prompt('Cole a URL HTTPS do servidor Veloce AI (ex.: https://seu-app.onrender.com):') || '').trim();
       if (!base) throw new Error('Servidor não configurado. Toque em Conectar e informe a URL do servidor.');
-      base = base.replace(/\\/+$/, '');
+      base = base.replace(/\/+$/, '');
       localStorage.setItem(KEY, base);
     }
     return true;
@@ -17,8 +17,8 @@
     const current = getBase();
     const value = window.prompt('URL HTTPS do servidor Veloce AI:', current || 'https://');
     if (value === null) return;
-    const base = value.trim().replace(/\\/+$/, '');
-    if (!/^https:\\/\\//i.test(base)) { if (typeof showToast === 'function') showToast('Informe uma URL HTTPS válida.', null); return; }
+    const base = value.trim().replace(/\/+$/, '');
+    if (!/^https:\/\//i.test(base)) { if (typeof showToast === 'function') showToast('Informe uma URL HTTPS válida.', null); return; }
     localStorage.setItem(KEY, base);
     const button = document.getElementById('puter-connect-btn');
     if (button) button.textContent = 'Verificando...';
@@ -47,7 +47,7 @@
     const chat = typeof getCurrentChat === 'function' ? getCurrentChat() : null;
     const history = (chat?.messages || []).filter(m => m.role === 'user' || m.role === 'assistant').slice(-12)
       .filter(m => m.text).map(m => ({role:m.role === 'assistant' ? 'assistant' : 'user', content:String(m.text).slice(0,12000)}));
-    const message = (userText || 'Analise os arquivos enviados.') + (fileContext ? '\\n\\nConteúdo dos arquivos:\\n' + fileContext : '');
+    const message = (userText || 'Analise os arquivos enviados.') + (fileContext ? '\n\nConteúdo dos arquivos:\n' + fileContext : '');
     const response = await fetch(base + '/api/chat', {
       method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json'},
       body:JSON.stringify({message,history})
@@ -60,8 +60,8 @@
   };
   window.generateStructuredSlides = async function (topic, fileContext, count) {
     const prompt = 'Crie uma apresentação profissional com exatamente ' + count + ' slides sobre: ' + topic +
-      '\\n' + (fileContext || '') +
-      '\\nRetorne somente JSON válido, um array de objetos com title, subtitle, bullets (array) e notes.';
+      '\n' + (fileContext || '') +
+      '\nRetorne somente JSON válido, um array de objetos com title, subtitle, bullets (array) e notes.';
     const raw = await window.generateChatText(prompt, '');
     const cleaned = raw.replace(/```json|\`\`\`/gi, '').trim();
     const start = cleaned.indexOf('['), end = cleaned.lastIndexOf(']');
