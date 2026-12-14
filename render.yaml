@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: veloce-ai-cloud
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: AI_BASE_URL
+        sync: false
+      - key: AI_MODEL
+        value: Qwen/Qwen2.5-7B-Instruct
+      - key: AI_API_KEY
+        sync: false
