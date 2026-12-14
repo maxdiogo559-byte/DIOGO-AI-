@@ -1,6 +1,6 @@
-import gradio as gr
-import spaces
+import spaces  # Must be imported before torch for ZeroGPU initialization.
 import torch
+import gradio as gr
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 MODEL_ID = "Qwen/Qwen2.5-1.5B-Instruct"
@@ -17,6 +17,7 @@ model.eval()
 
 @spaces.GPU(duration=60)
 def chat(prompt: str) -> str:
+    """Answer a user message with the Veloce AI language model."""
     prompt = (prompt or "").strip()[:12000]
     if not prompt:
         return "Digite uma mensagem para começar."
