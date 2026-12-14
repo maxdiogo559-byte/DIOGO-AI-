@@ -45,7 +45,7 @@
     const base = getBase();
     if (!base) throw new Error('Conecte primeiro seu servidor Veloce AI.');
     const chat = typeof getCurrentChat === 'function' ? getCurrentChat() : null;
-    const history = (chat?.messages || []).filter(m => m.role === 'user' || m.role === 'assistant').slice(-12)
+    const history = (chat?.messages || []).filter(m => m.role === 'user' || m.role === 'assistant').slice(0, -2).slice(-12)
       .filter(m => m.text).map(m => ({role:m.role === 'assistant' ? 'assistant' : 'user', content:String(m.text).slice(0,12000)}));
     const message = (userText || 'Analise os arquivos enviados.') + (fileContext ? '\n\nConteúdo dos arquivos:\n' + fileContext : '');
     const response = await fetch(base + '/api/chat', {
