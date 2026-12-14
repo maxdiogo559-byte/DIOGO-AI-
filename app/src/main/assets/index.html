@@ -15,7 +15,6 @@
   <script src="https://unpkg.com/@phosphor-icons/web"></script>
 
   <!-- Motores Serverless & Processamento Client-Side (Sem API Keys) -->
-  <script src="https://js.puter.com/v2/"></script>
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
@@ -223,7 +222,7 @@
             </div>
             <div>
               <span class="font-semibold text-base tracking-tight block leading-none">Veloce AI</span>
-              <span id="sidebar-subtitle" class="text-[11px] text-slate-500 dark:text-slate-400">Serverless • Zero Keys</span>
+              <span id="sidebar-subtitle" class="text-[11px] text-slate-500 dark:text-slate-400">Núcleo Python • Cloud</span>
             </div>
           </div>
           <button onclick="toggleSidebar()" title="Recolher barra lateral" class="p-2 rounded-xl text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5 spring-transition">
@@ -378,7 +377,7 @@
           </div>
 
           <div class="flex items-center justify-between px-3 pt-1.5 text-[11px] text-slate-400 dark:text-slate-500">
-            <span id="mode-helper-text">Suporta TXT, CSV, JSON, XLSX, PDF e Imagens • Sem necessidade de API Keys</span>
+            <span id="mode-helper-text">Suporta TXT, CSV, JSON, XLSX, PDF e Imagens • Servidor Veloce Cloud</span>
             <span id="char-count">0 caracteres</span>
           </div>
         </div>
@@ -484,7 +483,7 @@
           <div class="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-between">
             <div>
               <div class="font-semibold text-emerald-600 dark:text-emerald-300 text-sm">Arquitetura Zero-Key Conectada</div>
-              <div class="text-xs text-slate-500 dark:text-slate-400">O motor Puter.js gerencia texto e imagem sem exigir chaves de API.</div>
+              <div class="text-xs text-slate-500 dark:text-slate-400">O app conversa com seu servidor Veloce Cloud. A chave do provedor fica protegida no servidor.</div>
             </div>
             <span class="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-500 text-xs font-semibold">Online</span>
           </div>
@@ -520,9 +519,9 @@
           </div>
         </div>
         <div id="panel-conectores" class="cfg-panel hidden space-y-3">
-          <p class="text-xs text-slate-500">Integrações Puter vinculadas à sua conta. As ações são executadas somente quando você tocar nos botões.</p>
+          <p class="text-xs text-slate-500">Conectores externos ainda não configurados nesta versão.</p>
           <div class="connector-card"><b class="text-sm">Geração de vídeo</b><p class="text-xs text-slate-500 my-2">Modelo usado no modo Vídeo IA e no comando /video.</p><select id="connector-video-model" class="w-full rounded-xl p-2 text-sm bg-transparent border"><option value="togetherai:wan-ai/wan2.7-t2v">Wan 2.7 (padrão)</option><option value="google/veo-3.1-lite">Veo 3.1 Lite</option><option value="kling-4.0-flash">Kling 4.0 Flash</option></select></div>
-          <div class="connector-card"><b class="text-sm">Nuvem & Arquivos Puter</b><p class="text-xs text-slate-500 my-2">Salvar nota e listar notas.</p><input id="connector-note" placeholder="Texto da nota" class="w-full rounded-xl p-2 text-sm mb-2 bg-transparent border"/><button onclick="connectorSaveNote()" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs">Salvar nota</button> <button onclick="connectorListFiles()" class="px-3 py-2 rounded-xl border text-xs">Listar</button></div>
+          <div class="connector-card"><b class="text-sm">Servidor Veloce Cloud</b><p class="text-xs text-slate-500 my-2">Salvar nota e listar notas.</p><input id="connector-note" placeholder="Texto da nota" class="w-full rounded-xl p-2 text-sm mb-2 bg-transparent border"/><button onclick="connectorSaveNote()" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs">Salvar nota</button> <button onclick="connectorListFiles()" class="px-3 py-2 rounded-xl border text-xs">Listar</button></div>
           <div class="connector-card"><b class="text-sm">Memória & Preferências</b><p class="text-xs text-slate-500 my-2">Sincronizar configurações atuais na nuvem.</p><button onclick="connectorSyncMemory()" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs">Sincronizar</button></div>
           <div class="connector-card"><b class="text-sm">Web / HTTP</b><input id="connector-url" placeholder="https://example.com" class="w-full rounded-xl p-2 text-sm my-2 bg-transparent border"/><button onclick="connectorFetchUrl()" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs">Consultar URL</button></div>
           <div class="connector-card"><b class="text-sm">Webhook / Automação externa</b><input id="connector-webhook" type="url" placeholder="https://seu-webhook..." class="w-full rounded-xl p-2 text-sm my-2 bg-transparent border"/><label class="block text-xs mb-2"><input id="connector-webhook-enabled" type="checkbox"/> Ativar envio</label><button onclick="connectorTestWebhook()" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs">Enviar teste</button></div>
@@ -940,7 +939,7 @@
         helper.textContent = `Leitura local até ${appState.settings.maxFileMB}MB por arquivo`;
       } else {
         input.placeholder = 'Pergunte ao Veloce AI, arraste arquivos, peça slides ou gere imagens...';
-        helper.textContent = 'Suporta TXT, CSV, JSON, XLSX, PDF e Imagens • Sem necessidade de API Keys';
+        helper.textContent = 'Suporta TXT, CSV, JSON, XLSX, PDF e Imagens • Conecte seu servidor Veloce Cloud';
       }
     }
 
@@ -1834,5 +1833,6 @@ Retorne APENAS um array JSON válido neste formato exato, sem markdown:
 
     window.addEventListener('DOMContentLoaded', bootVeloce);
   </script>
+  <script src="cloud.js"></script>
 </body>
 </html>
