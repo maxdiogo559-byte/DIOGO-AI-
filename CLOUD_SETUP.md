@@ -19,3 +19,7 @@ Use Docker com `backend/Dockerfile` ou conecte o repositório ao Render usando `
 ## Limitações atuais
 
 Este primeiro núcleo oferece chat de texto. Geração de imagens, vídeo, voz e análise multimodal precisam de modelos/serviços próprios e serão ativados quando houver endpoints correspondentes. Não são simulados como se estivessem funcionando.
+
+
+## Cliente Android
+A interface usa `cloud.js` para chamar `/api/chat`. Configure a URL HTTPS do servidor pelo botão **Conectar** no app. A chave do provedor deve ficar somente nas variáveis de ambiente do servidor.
