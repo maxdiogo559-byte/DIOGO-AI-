@@ -1,15 +1,15 @@
-# Veloce AI — Android
+# Veloce IA
 
-Aplicativo Android que carrega a interface HTML oficial do Veloce AI em um WebView seguro via AndroidX WebKit.
+Aplicativo Android com interface WebView local e experiência multimodal em português.
 
-## Recursos
-- Interface HTML original, sem redesenho.
-- Histórico e configurações persistidos no armazenamento local do navegador.
-- Seletor de arquivos Android para anexos.
-- Download de arquivos gerados (imagens e apresentações) para Downloads/Veloce AI.
-- Compilação automática do APK pelo GitHub Actions.
+## Identidade visual
+- Nome do aplicativo: **Veloce IA**
+- Ícone: robô futurista em roxo e violeta.
+- Interface: tema escuro com detalhes neon violeta.
+- Tela inicial com chat, ferramentas, arquivos e criação multimídia.
 
-## Compilar
-O workflow **Build Veloce AI APK** compila o APK de depuração com Java 17, Gradle 8.9 e Android SDK 35.
+## Projeto
+O aplicativo Android carrega a interface em `app/src/main/assets/index.html`. O código de apoio fica em `app/src/main/assets/` e a atividade Android em `app/src/main/java/com/diogo/ai/MainActivity.kt`.
 
-O APK fica nos artefatos da execução do GitHub Actions.
+## Observação sobre a base Open WebUI
+Este projeto pode aproveitar conceitos e padrões de interface do Open WebUI, mas não contém uma cópia integral do repositório upstream nem substitui a necessidade de configurar um backend/modelo de IA. A licença do Open WebUI deve ser respeitada caso componentes do projeto original sejam incorporados.
