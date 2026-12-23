@@ -282,7 +282,7 @@
     <main class="flex-1 flex flex-col h-full min-w-0 relative">
 
       <!-- Topbar Glass -->
-      <a href="nano-banana-ultra.html" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold bg-amber-500/15 text-amber-500 border border-amber-500/30" style="position:relative;z-index:2">🍌 Abrir Estúdio Criativo</a>
+      <a href="nano-banana-ultra.html" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold bg-amber-500/15 text-amber-500 border border-amber-500/30" style="position:relative;z-index:2">🤖 Abrir Estúdio Criativo</a>
 
       <header class="h-14 flex items-center justify-between px-4 sm:px-6 border-b border-veloce-lightBorder dark:border-veloce-darkBorder bg-veloce-lightSurface/60 dark:bg-veloce-darkBg/60 glass-panel flex-shrink-0">
         <div class="flex items-center gap-2.5 min-w-0">
@@ -347,7 +347,7 @@
               <i class="ph-bold ph-presentation-chart"></i>
               <span>Criar Slides (.PPTX)</span>
             </button>
-            <button type="button" data-mode="image" onclick="setMode('image')" class="mode-chip flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium spring-transition border"><span>🍌</span><span>Nano Banana Imagem</span></button>
+            <button type="button" data-mode="image" onclick="setMode('image')" class="mode-chip flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium spring-transition border"><span>🤖</span><span>Veloce IA Imagem</span></button>
             <button type="button" data-mode="video" onclick="setMode('video')" class="mode-chip flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium spring-transition border"><i class="ph-bold ph-video-camera"></i><span>Vídeo IA</span></button>
           </div>
 
@@ -398,7 +398,7 @@
           </div>
           <div>
             <h2 class="text-base font-semibold">Configurações do Veloce IA</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Personalize aparência, modelos serverless, arquivos e Nano Banana</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Personalize aparência, modelos serverless, arquivos e Veloce IA</p>
           </div>
         </div>
         <button onclick="closeSettingsModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5 spring-transition">
@@ -453,10 +453,10 @@
           </div>
 
           <div class="p-4 rounded-2xl bg-veloce-lightBg dark:bg-veloce-darkBg border border-veloce-lightBorder dark:border-veloce-darkBorder">
-            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Qualidade de Imagem — Nano Banana</label>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Qualidade de Imagem — Veloce IA</label>
             <select id="set-image-quality" onchange="updateSettingsFromModal()" class="w-full px-3 py-2 rounded-xl bg-veloce-lightSurface dark:bg-veloce-darkElevated border border-veloce-lightBorder dark:border-veloce-darkBorder">
-              <option value="standard">Nano Banana Padrão (Geração rápida)</option>
-              <option value="hd">Nano Banana Ultra HD (Alta definição e detalhes)</option>
+              <option value="standard">Veloce IA Padrão (Geração rápida)</option>
+              <option value="hd">Veloce IA Ultra HD (Alta definição e detalhes)</option>
             </select>
           </div>
         </div>
@@ -542,7 +542,7 @@
   <div id="lightbox-modal" onclick="closeLightbox()" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-md p-4">
     <div onclick="event.stopPropagation()" class="max-w-4xl w-full rounded-3xl bg-veloce-darkSurface border border-veloce-darkBorder overflow-hidden shadow-2xl msg-animate">
       <div class="flex items-center justify-between px-5 py-3 border-b border-veloce-darkBorder">
-        <span id="lightbox-caption" class="text-xs font-medium text-slate-300 truncate">Nano Banana • Visual Gerado</span>
+        <span id="lightbox-caption" class="text-xs font-medium text-slate-300 truncate">Veloce IA • Visual Gerado</span>
         <button onclick="closeLightbox()" class="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-white/10">
           <i class="ph-bold ph-x text-base"></i>
         </button>
@@ -933,8 +933,8 @@
         input.placeholder = 'Descreva o vídeo ou use /video ...';
         helper.textContent = 'Modo Vídeo IA • Geração pode levar alguns minutos';
       } else if (mode === 'image') {
-        input.placeholder = 'Descreva a imagem que deseja criar com Nano Banana...';
-        helper.textContent = `Modo Nano Banana ativo • Geração visual ${appState.settings.imageQuality.toUpperCase()} sem API Key`;
+        input.placeholder = 'Descreva a imagem que deseja criar com Veloce IA...';
+        helper.textContent = `Modo Veloce IA ativo • Geração visual ${appState.settings.imageQuality.toUpperCase()} sem API Key`;
       } else if (mode === 'files') {
         input.placeholder = 'Anexe PDF, XLSX, CSV, TXT ou imagem e pergunte o que deseja extrair...';
         helper.textContent = `Leitura local até ${appState.settings.maxFileMB}MB por arquivo`;
@@ -1190,7 +1190,7 @@
           const imgUrl = await generateNanoBananaImage(cleanImgPrompt);
           aiMsg.isLoading = false;
           aiMsg.imageSrc = imgUrl;
-          await animateStreamText(aiMsg, `Aqui está a visualização criada com o motor **Nano Banana** (${appState.settings.imageQuality.toUpperCase()}):\n\n> *"${cleanImgPrompt}"*`);
+          await animateStreamText(aiMsg, `Aqui está a visualização criada com o motor **Veloce IA** (${appState.settings.imageQuality.toUpperCase()}):\n\n> *"${cleanImgPrompt}"*`);
           return;
         }
 
@@ -1285,7 +1285,7 @@ Retorne APENAS um array JSON válido neste formato exato, sem markdown:
           });
           if (imgEl && imgEl.src) return imgEl.src;
         } catch (e) {
-          addLog('WARN', 'Fallback visual Nano Banana ativado.');
+          addLog('WARN', 'Fallback visual Veloce IA ativado.');
         }
       }
       // Fallback SVG HD caso o popup/rede esteja indisponível
@@ -1306,7 +1306,7 @@ Retorne APENAS um array JSON válido neste formato exato, sem markdown:
         <rect width="960" height="540" fill="url(#g2)"/>
         <circle cx="710" cy="165" r="120" fill="#38BDF8" opacity="0.22"/>
         <rect x="64" y="64" width="832" height="412" rx="28" fill="#090D16" fill-opacity="0.45" stroke="#FFFFFF" stroke-opacity="0.14"/>
-        <text x="104" y="128" fill="#A5B4FC" font-family="Inter, sans-serif" font-size="18" font-weight="600">🍌 NANO BANANA • VELOCE AI STUDIO</text>
+        <text x="104" y="128" fill="#A5B4FC" font-family="Inter, sans-serif" font-size="18" font-weight="600">🤖 NANO BANANA • VELOCE AI STUDIO</text>
         <text x="104" y="255" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="34" font-weight="700">${clean}</text>
         <text x="104" y="308" fill="#CBD5E1" font-family="Inter, sans-serif" font-size="19">Renderização visual de alta fidelidade • 16:9</text>
       </svg>`;
@@ -1384,7 +1384,7 @@ Retorne APENAS um array JSON válido neste formato exato, sem markdown:
       return `Aqui está a análise organizada pelo **Veloce IA**:\n\n` +
         (hasFiles ? `- **Leitura de arquivo concluída:** O conteúdo anexado foi extraído localmente com sucesso.\n` : '') +
         `- **Solicitação:** ${userText || 'Análise de documento'}\n` +
-        `- **Dica:** Você pode alternar para **Criar Slides (.PPTX)** ou **Nano Banana Imagem** na barra inferior a qualquer momento.`;
+        `- **Dica:** Você pode alternar para **Criar Slides (.PPTX)** ou **Veloce IA Imagem** na barra inferior a qualquer momento.`;
     }
 
     async function animateStreamText(aiMsg, fullText) {
@@ -1515,9 +1515,9 @@ Retorne APENAS um array JSON válido neste formato exato, sem markdown:
 
               <button onclick="launchStarter('Um estúdio arquitetônico minimalista com iluminação neon azul e vidro', 'image')" class="group p-4 rounded-2xl bg-veloce-lightSurface/80 dark:bg-veloce-darkSurface/80 glass-panel border border-veloce-lightBorder dark:border-veloce-darkBorder hover:border-purple-500/50 hover:-translate-y-0.5 spring-transition">
                 <div class="w-8 h-8 rounded-xl bg-purple-500/15 text-purple-500 flex items-center justify-center mb-3 group-hover:scale-110 spring-transition">
-                  <span class="text-base">🍌</span>
+                  <span class="text-base">🤖</span>
                 </div>
-                <div class="font-semibold text-xs mb-1">Nano Banana Imagem</div>
+                <div class="font-semibold text-xs mb-1">Veloce IA Imagem</div>
                 <div class="text-xs text-slate-500 dark:text-slate-400">Gere artes e conceitos visuais direto no chat.</div>
               </button>
 
@@ -1640,13 +1640,13 @@ Retorne APENAS um array JSON válido neste formato exato, sem markdown:
     }
 
     function buildNanoBananaCardHTML(m) {
-      const safeCaption = escapeHtml(m.imagePrompt || 'Nano Banana • Veloce IA');
+      const safeCaption = escapeHtml(m.imagePrompt || 'Veloce IA • Veloce IA');
       return `
         <div class="mt-4 max-w-lg rounded-2xl bg-veloce-lightSurface/90 dark:bg-veloce-darkSurface/90 glass-panel border border-veloce-lightBorder dark:border-veloce-darkBorder overflow-hidden shadow-md">
           <img src="${m.imageSrc}" alt="${safeCaption}" onclick="openLightbox('${m.imageSrc}', '${safeCaption}')" class="w-full aspect-video object-cover cursor-zoom-in hover:scale-[1.01] spring-transition" />
           <div class="flex items-center justify-between px-4 py-2.5 text-xs">
             <span class="text-slate-500 dark:text-slate-400 flex items-center gap-1.5 font-medium">
-              <span>🍌</span><span>Nano Banana Studio</span>
+              <span>🤖</span><span>Veloce IA Studio</span>
             </span>
             <div class="flex items-center gap-2">
               <button onclick="openLightbox('${m.imageSrc}', '${safeCaption}')" class="px-2.5 py-1 rounded-lg bg-veloce-lightElevated dark:bg-veloce-darkElevated hover:bg-indigo-500/15 font-medium spring-transition">Ampliar</button>
