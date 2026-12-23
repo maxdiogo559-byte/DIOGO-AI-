@@ -14,5 +14,5 @@ O aplicativo Android carrega a interface em `app/src/main/assets/index.html`. O 
 ## Observação sobre a base Open WebUI
 Este projeto pode aproveitar conceitos e padrões de interface do Open WebUI, mas não contém uma cópia integral do repositório upstream nem substitui a necessidade de configurar um backend/modelo de IA. A licença do Open WebUI deve ser respeitada caso componentes do projeto original sejam incorporados.
 
-
-Build Android: o GitHub Actions gera um APK debug na branch `veloce-ia-robot-branding` e publica como artefato quando a compilação termina.
+## APK
+O GitHub Actions compila a versão debug do Android. Na branch `veloce-ia-robot-branding`, a compilação também publica o arquivo APK na seção **Releases** do GitHub.
