@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Veloce AI — Inteligência Multimodal</title>
+  <title>Veloce IA — Inteligência Multimodal</title>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -40,7 +40,7 @@
               lightSurface: '#FFFFFF',
               lightElevated: '#EFF3F8',
               lightBorder: 'rgba(15, 23, 42, 0.08)',
-              accent: '#4F86F7'
+              accent: '#8B5CF6'
             }
           }
         }
@@ -202,8 +202,8 @@
 <body class="bg-veloce-lightBg text-slate-900 dark:bg-veloce-darkBg dark:text-slate-100 antialiased selection:bg-indigo-500/25 font-scale-medium">
 
   <!-- Orbs Ambientais Flutuantes -->
-  <div class="ambient-orb w-96 h-96 bg-blue-600/30 dark:bg-blue-500/20 -top-24 -left-20"></div>
-  <div class="ambient-orb ambient-orb-2 w-[28rem] h-[28rem] bg-purple-600/25 dark:bg-indigo-500/20 bottom-0 right-0"></div>
+  <div class="ambient-orb w-96 h-96 bg-violet-600/30 dark:bg-violet-500/20 -top-24 -left-20"></div>
+  <div class="ambient-orb ambient-orb-2 w-[28rem] h-[28rem] bg-fuchsia-600/25 dark:bg-violet-500/20 bottom-0 right-0"></div>
 
   <!-- Shell Principal -->
   <div class="relative z-10 flex h-screen w-full overflow-hidden">
@@ -218,11 +218,11 @@
       <div class="p-3.5 flex flex-col gap-3">
         <div class="flex items-center justify-between px-1">
           <div class="flex items-center gap-2.5">
-            <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-500 via-indigo-500 to-purple-500 flex items-center justify-center text-white shadow-md shadow-indigo-500/25">
-              <i class="ph-bold ph-sparkle text-lg"></i>
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-violet-500 via-purple-500 to-fuchsia-500 flex items-center justify-center text-white shadow-md shadow-indigo-500/25">
+              <svg viewBox="0 0 64 64" width="1em" height="1em" aria-hidden="true" style="display:block"><defs><linearGradient id="vrg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c084fc"/><stop offset="1" stop-color="#6d28d9"/></linearGradient></defs><path d="M32 8v7" stroke="#c084fc" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="7" r="4" fill="#e9d5ff"/><rect x="10" y="17" width="44" height="37" rx="13" fill="url(#vrg)" stroke="#e9d5ff" stroke-opacity=".55" stroke-width="2"/><rect x="16" y="23" width="32" height="24" rx="9" fill="#17102e"/><circle cx="25" cy="34" r="4" fill="#a5f3fc"/><circle cx="39" cy="34" r="4" fill="#a5f3fc"/><path d="M25 41q7 6 14 0" fill="none" stroke="#e9d5ff" stroke-width="2.5" stroke-linecap="round"/><path d="M5 30h5M54 30h5" stroke="#c084fc" stroke-width="4" stroke-linecap="round"/></svg>
             </div>
             <div>
-              <span class="font-semibold text-base tracking-tight block leading-none">Veloce AI</span>
+              <span class="font-semibold text-base tracking-tight block leading-none">Veloce IA</span>
               <span id="sidebar-subtitle" class="text-[11px] text-slate-500 dark:text-slate-400">Serverless • Zero Keys</span>
             </div>
           </div>
@@ -282,7 +282,7 @@
     <main class="flex-1 flex flex-col h-full min-w-0 relative">
 
       <!-- Topbar Glass -->
-      <a href="nano-banana-ultra.html" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold bg-amber-500/15 text-amber-500 border border-amber-500/30" style="position:relative;z-index:2">🍌 Abrir Nano Banana Ultra</a>
+      <a href="nano-banana-ultra.html" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold bg-amber-500/15 text-amber-500 border border-amber-500/30" style="position:relative;z-index:2">🤖 Abrir Estúdio Criativo</a>
 
       <header class="h-14 flex items-center justify-between px-4 sm:px-6 border-b border-veloce-lightBorder dark:border-veloce-darkBorder bg-veloce-lightSurface/60 dark:bg-veloce-darkBg/60 glass-panel flex-shrink-0">
         <div class="flex items-center gap-2.5 min-w-0">
@@ -347,7 +347,7 @@
               <i class="ph-bold ph-presentation-chart"></i>
               <span>Criar Slides (.PPTX)</span>
             </button>
-            <button type="button" data-mode="image" onclick="setMode('image')" class="mode-chip flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium spring-transition border"><span>🍌</span><span>Nano Banana Imagem</span></button>
+            <button type="button" data-mode="image" onclick="setMode('image')" class="mode-chip flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium spring-transition border"><span>🤖</span><span>Veloce IA Imagem</span></button>
             <button type="button" data-mode="video" onclick="setMode('video')" class="mode-chip flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium spring-transition border"><i class="ph-bold ph-video-camera"></i><span>Vídeo IA</span></button>
           </div>
 
@@ -363,7 +363,7 @@
                 <i class="ph-bold ph-plus text-lg"></i>
               </button>
 
-              <textarea id="prompt-input" rows="1" placeholder="Pergunte ao Veloce AI, arraste arquivos, peça slides ou gere imagens..." oninput="handleInputResize(this)" onkeydown="handlePromptKeydown(event)" class="flex-1 bg-transparent resize-none border-0 focus:outline-none text-sm sm:text-[15px] leading-relaxed py-2 max-h-40 placeholder:text-slate-400 dark:placeholder:text-slate-500"></textarea>
+              <textarea id="prompt-input" rows="1" placeholder="Pergunte ao Veloce IA, arraste arquivos, peça slides ou gere imagens..." oninput="handleInputResize(this)" onkeydown="handlePromptKeydown(event)" class="flex-1 bg-transparent resize-none border-0 focus:outline-none text-sm sm:text-[15px] leading-relaxed py-2 max-h-40 placeholder:text-slate-400 dark:placeholder:text-slate-500"></textarea>
 
               <!-- Botão Parar -->
               <button id="stop-stream-btn" type="button" onclick="abortCurrentRequest()" class="hidden w-10 h-10 rounded-full flex-shrink-0 items-center justify-center bg-red-500/15 text-red-500 hover:bg-red-500/25 spring-transition" title="Interromper geração">
@@ -397,8 +397,8 @@
             <i class="ph-bold ph-sliders text-lg"></i>
           </div>
           <div>
-            <h2 class="text-base font-semibold">Configurações do Veloce AI</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Personalize aparência, modelos serverless, arquivos e Nano Banana</p>
+            <h2 class="text-base font-semibold">Configurações do Veloce IA</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Personalize aparência, modelos serverless, arquivos e Veloce IA</p>
           </div>
         </div>
         <button onclick="closeSettingsModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5 spring-transition">
@@ -453,10 +453,10 @@
           </div>
 
           <div class="p-4 rounded-2xl bg-veloce-lightBg dark:bg-veloce-darkBg border border-veloce-lightBorder dark:border-veloce-darkBorder">
-            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Qualidade de Imagem — Nano Banana</label>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Qualidade de Imagem — Veloce IA</label>
             <select id="set-image-quality" onchange="updateSettingsFromModal()" class="w-full px-3 py-2 rounded-xl bg-veloce-lightSurface dark:bg-veloce-darkElevated border border-veloce-lightBorder dark:border-veloce-darkBorder">
-              <option value="standard">Nano Banana Padrão (Geração rápida)</option>
-              <option value="hd">Nano Banana Ultra HD (Alta definição e detalhes)</option>
+              <option value="standard">Veloce IA Padrão (Geração rápida)</option>
+              <option value="hd">Veloce IA Ultra HD (Alta definição e detalhes)</option>
             </select>
           </div>
         </div>
@@ -542,7 +542,7 @@
   <div id="lightbox-modal" onclick="closeLightbox()" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-md p-4">
     <div onclick="event.stopPropagation()" class="max-w-4xl w-full rounded-3xl bg-veloce-darkSurface border border-veloce-darkBorder overflow-hidden shadow-2xl msg-animate">
       <div class="flex items-center justify-between px-5 py-3 border-b border-veloce-darkBorder">
-        <span id="lightbox-caption" class="text-xs font-medium text-slate-300 truncate">Nano Banana • Visual Gerado</span>
+        <span id="lightbox-caption" class="text-xs font-medium text-slate-300 truncate">Veloce IA • Visual Gerado</span>
         <button onclick="closeLightbox()" class="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-white/10">
           <i class="ph-bold ph-x text-base"></i>
         </button>
@@ -627,7 +627,7 @@
       }
       try {
         await ensurePuterSession();
-        showToast('Puter conectado. Você já pode conversar com o Veloce AI.', null);
+        showToast('Puter conectado. Você já pode conversar com o Veloce IA.', null);
       } catch (err) {
         showToast((err.message || 'Falha ao conectar.') + ' Abra o app no Chrome e tente novamente.', connectPuter);
       } finally {
@@ -658,7 +658,7 @@
       imageQuality: 'hd',
       maxFileMB: 15,
       slideCount: 6,
-      systemPrompt: 'Você é o Veloce AI, um assistente multimodal elegante, direto e didático em português.'
+      systemPrompt: 'Você é o Veloce IA, um assistente multimodal elegante, direto e didático em português.'
     };
 
     let appState = {
@@ -714,7 +714,7 @@
         renderMessages();
       }
 
-      addLog('INFO', 'Veloce AI iniciado. Autenticação sob demanda.');
+      addLog('INFO', 'Veloce IA iniciado. Autenticação sob demanda.');
       updateConnectionBadge();
       // Não abre login automaticamente: a interface permanece utilizável.
     }
@@ -933,13 +933,13 @@
         input.placeholder = 'Descreva o vídeo ou use /video ...';
         helper.textContent = 'Modo Vídeo IA • Geração pode levar alguns minutos';
       } else if (mode === 'image') {
-        input.placeholder = 'Descreva a imagem que deseja criar com Nano Banana...';
-        helper.textContent = `Modo Nano Banana ativo • Geração visual ${appState.settings.imageQuality.toUpperCase()} sem API Key`;
+        input.placeholder = 'Descreva a imagem que deseja criar com Veloce IA...';
+        helper.textContent = `Modo Veloce IA ativo • Geração visual ${appState.settings.imageQuality.toUpperCase()} sem API Key`;
       } else if (mode === 'files') {
         input.placeholder = 'Anexe PDF, XLSX, CSV, TXT ou imagem e pergunte o que deseja extrair...';
         helper.textContent = `Leitura local até ${appState.settings.maxFileMB}MB por arquivo`;
       } else {
-        input.placeholder = 'Pergunte ao Veloce AI, arraste arquivos, peça slides ou gere imagens...';
+        input.placeholder = 'Pergunte ao Veloce IA, arraste arquivos, peça slides ou gere imagens...';
         helper.textContent = 'Suporta TXT, CSV, JSON, XLSX, PDF e Imagens • Sem necessidade de API Keys';
       }
     }
@@ -1190,7 +1190,7 @@
           const imgUrl = await generateNanoBananaImage(cleanImgPrompt);
           aiMsg.isLoading = false;
           aiMsg.imageSrc = imgUrl;
-          await animateStreamText(aiMsg, `Aqui está a visualização criada com o motor **Nano Banana** (${appState.settings.imageQuality.toUpperCase()}):\n\n> *"${cleanImgPrompt}"*`);
+          await animateStreamText(aiMsg, `Aqui está a visualização criada com o motor **Veloce IA** (${appState.settings.imageQuality.toUpperCase()}):\n\n> *"${cleanImgPrompt}"*`);
           return;
         }
 
@@ -1285,7 +1285,7 @@ Retorne APENAS um array JSON válido neste formato exato, sem markdown:
           });
           if (imgEl && imgEl.src) return imgEl.src;
         } catch (e) {
-          addLog('WARN', 'Fallback visual Nano Banana ativado.');
+          addLog('WARN', 'Fallback visual Veloce IA ativado.');
         }
       }
       // Fallback SVG HD caso o popup/rede esteja indisponível
@@ -1306,7 +1306,7 @@ Retorne APENAS um array JSON válido neste formato exato, sem markdown:
         <rect width="960" height="540" fill="url(#g2)"/>
         <circle cx="710" cy="165" r="120" fill="#38BDF8" opacity="0.22"/>
         <rect x="64" y="64" width="832" height="412" rx="28" fill="#090D16" fill-opacity="0.45" stroke="#FFFFFF" stroke-opacity="0.14"/>
-        <text x="104" y="128" fill="#A5B4FC" font-family="Inter, sans-serif" font-size="18" font-weight="600">🍌 NANO BANANA • VELOCE AI STUDIO</text>
+        <text x="104" y="128" fill="#A5B4FC" font-family="Inter, sans-serif" font-size="18" font-weight="600">🤖 NANO BANANA • VELOCE AI STUDIO</text>
         <text x="104" y="255" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="34" font-weight="700">${clean}</text>
         <text x="104" y="308" fill="#CBD5E1" font-family="Inter, sans-serif" font-size="19">Renderização visual de alta fidelidade • 16:9</text>
       </svg>`;
@@ -1378,13 +1378,13 @@ Retorne APENAS um array JSON válido neste formato exato, sem markdown:
     async function connectorListFiles(){try{requireConnector(puter.fs?.readdir);const a=await puter.fs.readdir('veloce-notes');connectorOutput(a.map(x=>x.name||x.path).join('\n')||'Nenhuma nota salva.');}catch(e){connectorOutput('Erro: '+e.message);}}
     async function connectorSyncMemory(){try{requireConnector(puter.kv?.set);await puter.kv.set('veloce_ai_settings',appState.settings);connectorOutput('Configurações sincronizadas na nuvem.');}catch(e){connectorOutput('Erro: '+e.message);}}
     async function connectorFetchUrl(){try{requireConnector(puter.net?.fetch);const u=document.getElementById('connector-url').value.trim();if(!/^https?:\/\//i.test(u))throw Error('Informe uma URL http/https válida.');const r=await puter.net.fetch(u);connectorOutput('HTTP '+r.status+'\n'+(await r.text()).slice(0,8000));}catch(e){connectorOutput('Erro: '+e.message);}}
-    async function connectorTestWebhook(){try{const u=document.getElementById('connector-webhook').value.trim();if(!document.getElementById('connector-webhook-enabled').checked)throw Error('Ative o webhook para testar.');if(!/^https:\/\//i.test(u))throw Error('Use uma URL HTTPS válida.');requireConnector(puter.net?.fetch);const r=await puter.net.fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:'Veloce AI',event:'test',createdAt:new Date().toISOString()})});if(!r.ok)throw Error('HTTP '+r.status);connectorOutput('Webhook enviado.');}catch(e){connectorOutput('Erro: '+e.message);}}
+    async function connectorTestWebhook(){try{const u=document.getElementById('connector-webhook').value.trim();if(!document.getElementById('connector-webhook-enabled').checked)throw Error('Ative o webhook para testar.');if(!/^https:\/\//i.test(u))throw Error('Use uma URL HTTPS válida.');requireConnector(puter.net?.fetch);const r=await puter.net.fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:'Veloce IA',event:'test',createdAt:new Date().toISOString()})});if(!r.ok)throw Error('HTTP '+r.status);connectorOutput('Webhook enviado.');}catch(e){connectorOutput('Erro: '+e.message);}}
     function buildLocalFallbackText(userText, fileContext) {
       const hasFiles = Boolean(fileContext && fileContext.trim());
-      return `Aqui está a análise organizada pelo **Veloce AI**:\n\n` +
+      return `Aqui está a análise organizada pelo **Veloce IA**:\n\n` +
         (hasFiles ? `- **Leitura de arquivo concluída:** O conteúdo anexado foi extraído localmente com sucesso.\n` : '') +
         `- **Solicitação:** ${userText || 'Análise de documento'}\n` +
-        `- **Dica:** Você pode alternar para **Criar Slides (.PPTX)** ou **Nano Banana Imagem** na barra inferior a qualquer momento.`;
+        `- **Dica:** Você pode alternar para **Criar Slides (.PPTX)** ou **Veloce IA Imagem** na barra inferior a qualquer momento.`;
     }
 
     async function animateStreamText(aiMsg, fullText) {
@@ -1494,14 +1494,14 @@ Retorne APENAS um array JSON válido neste formato exato, sem markdown:
       if (!chat.messages.length) {
         feed.innerHTML = `
           <div class="py-10 sm:py-16 flex flex-col items-center text-center msg-animate">
-            <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-blue-500 via-indigo-500 to-purple-500 text-white flex items-center justify-center shadow-xl shadow-indigo-500/25 mb-5">
-              <i class="ph-bold ph-sparkle text-3xl"></i>
+            <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-violet-500 via-purple-500 to-fuchsia-500 text-white flex items-center justify-center shadow-xl shadow-indigo-500/25 mb-5">
+              <svg viewBox="0 0 64 64" width="1em" height="1em" aria-hidden="true" style="display:block"><defs><linearGradient id="vrg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c084fc"/><stop offset="1" stop-color="#6d28d9"/></linearGradient></defs><path d="M32 8v7" stroke="#c084fc" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="7" r="4" fill="#e9d5ff"/><rect x="10" y="17" width="44" height="37" rx="13" fill="url(#vrg)" stroke="#e9d5ff" stroke-opacity=".55" stroke-width="2"/><rect x="16" y="23" width="32" height="24" rx="9" fill="#17102e"/><circle cx="25" cy="34" r="4" fill="#a5f3fc"/><circle cx="39" cy="34" r="4" fill="#a5f3fc"/><path d="M25 41q7 6 14 0" fill="none" stroke="#e9d5ff" stroke-width="2.5" stroke-linecap="round"/><path d="M5 30h5M54 30h5" stroke="#c084fc" stroke-width="4" stroke-linecap="round"/></svg>
             </div>
             <h2 class="text-3xl sm:text-4xl font-semibold tracking-tight mb-2">
               Olá! <span class="gemini-gradient-text">Como posso ajudar?</span>
             </h2>
             <p class="text-sm text-slate-500 dark:text-slate-400 max-w-lg mb-9">
-              Analise documentos locais, gere apresentações completas em PowerPoint ou crie imagens com o motor Nano Banana sem configurar nenhuma chave.
+              Analise documentos locais, gere apresentações completas em PowerPoint ou crie imagens com inteligência artificial sem configurar nenhuma chave.
             </p>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 w-full max-w-3xl text-left">
@@ -1515,9 +1515,9 @@ Retorne APENAS um array JSON válido neste formato exato, sem markdown:
 
               <button onclick="launchStarter('Um estúdio arquitetônico minimalista com iluminação neon azul e vidro', 'image')" class="group p-4 rounded-2xl bg-veloce-lightSurface/80 dark:bg-veloce-darkSurface/80 glass-panel border border-veloce-lightBorder dark:border-veloce-darkBorder hover:border-purple-500/50 hover:-translate-y-0.5 spring-transition">
                 <div class="w-8 h-8 rounded-xl bg-purple-500/15 text-purple-500 flex items-center justify-center mb-3 group-hover:scale-110 spring-transition">
-                  <span class="text-base">🍌</span>
+                  <span class="text-base">🤖</span>
                 </div>
-                <div class="font-semibold text-xs mb-1">Nano Banana Imagem</div>
+                <div class="font-semibold text-xs mb-1">Veloce IA Imagem</div>
                 <div class="text-xs text-slate-500 dark:text-slate-400">Gere artes e conceitos visuais direto no chat.</div>
               </button>
 
@@ -1574,8 +1574,8 @@ Retorne APENAS um array JSON válido neste formato exato, sem markdown:
 
         return `
           <div id="message-${m.id}" class="group flex items-start gap-3.5 msg-animate">
-            <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-500 via-indigo-500 to-purple-500 text-white flex items-center justify-center flex-shrink-0 mt-0.5 shadow-sm">
-              <i class="ph-bold ph-sparkle text-sm"></i>
+            <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-violet-500 via-purple-500 to-fuchsia-500 text-white flex items-center justify-center flex-shrink-0 mt-0.5 shadow-sm">
+              <svg viewBox="0 0 64 64" width="1em" height="1em" aria-hidden="true" style="display:block"><defs><linearGradient id="vrg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c084fc"/><stop offset="1" stop-color="#6d28d9"/></linearGradient></defs><path d="M32 8v7" stroke="#c084fc" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="7" r="4" fill="#e9d5ff"/><rect x="10" y="17" width="44" height="37" rx="13" fill="url(#vrg)" stroke="#e9d5ff" stroke-opacity=".55" stroke-width="2"/><rect x="16" y="23" width="32" height="24" rx="9" fill="#17102e"/><circle cx="25" cy="34" r="4" fill="#a5f3fc"/><circle cx="39" cy="34" r="4" fill="#a5f3fc"/><path d="M25 41q7 6 14 0" fill="none" stroke="#e9d5ff" stroke-width="2.5" stroke-linecap="round"/><path d="M5 30h5M54 30h5" stroke="#c084fc" stroke-width="4" stroke-linecap="round"/></svg>
             </div>
             <div class="flex-1 min-w-0">
               ${bodyHtml}
@@ -1640,13 +1640,13 @@ Retorne APENAS um array JSON válido neste formato exato, sem markdown:
     }
 
     function buildNanoBananaCardHTML(m) {
-      const safeCaption = escapeHtml(m.imagePrompt || 'Nano Banana • Veloce AI');
+      const safeCaption = escapeHtml(m.imagePrompt || 'Veloce IA • Veloce IA');
       return `
         <div class="mt-4 max-w-lg rounded-2xl bg-veloce-lightSurface/90 dark:bg-veloce-darkSurface/90 glass-panel border border-veloce-lightBorder dark:border-veloce-darkBorder overflow-hidden shadow-md">
           <img src="${m.imageSrc}" alt="${safeCaption}" onclick="openLightbox('${m.imageSrc}', '${safeCaption}')" class="w-full aspect-video object-cover cursor-zoom-in hover:scale-[1.01] spring-transition" />
           <div class="flex items-center justify-between px-4 py-2.5 text-xs">
             <span class="text-slate-500 dark:text-slate-400 flex items-center gap-1.5 font-medium">
-              <span>🍌</span><span>Nano Banana Studio</span>
+              <span>🤖</span><span>Veloce IA Studio</span>
             </span>
             <div class="flex items-center gap-2">
               <button onclick="openLightbox('${m.imageSrc}', '${safeCaption}')" class="px-2.5 py-1 rounded-lg bg-veloce-lightElevated dark:bg-veloce-darkElevated hover:bg-indigo-500/15 font-medium spring-transition">Ampliar</button>
@@ -1763,13 +1763,13 @@ Retorne APENAS um array JSON válido neste formato exato, sem markdown:
       const chat = getCurrentChat();
       if (!chat) return;
       const md = `# ${chat.title}\n\n` + chat.messages.map(m =>
-        `**${m.role === 'user' ? 'Você' : 'Veloce AI'}:**\n\n${m.text || ''}`
+        `**${m.role === 'user' ? 'Você' : 'Veloce IA'}:**\n\n${m.text || ''}`
       ).join('\n\n---\n\n');
       const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'conversa-veloce-ai.md';
+      a.download = 'conversa-veloce-ia.md';
       a.click();
       URL.revokeObjectURL(url);
     }
